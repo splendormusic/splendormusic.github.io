@@ -27,4 +27,13 @@ This code is public so anyone can check it.
 Plain HTML, CSS and JavaScript (no build step). Data: AtomicAssets API (schema `cxcmus`), Hyperion history,
 AtomicMarket, XPR profiles. Sign-in: Proton Web SDK. Installable as an app (PWA) with offline support.
 
-© 2026 Lachlan Grant Splendor. All rights reserved.
+## Licence
+
+The Splendor Music app code is free software under the GNU Affero General Public License v3.0 (see `LICENSE`).
+You can use, change and share it. If you run a changed version for other people, you must share your source code too.
+
+Not covered by the licence:
+- The music, lyrics, cover art and photos shown in the app, including the artist content in `profiles.js`.
+  They belong to the artists and photographers.
+- The Splendor Music name, the Splendor logo and the Pisces mark: © 2026 Lachlan Grant Splendor, all rights reserved.
+- Fonts keep their own licences (`fonts/OFL.txt`).
