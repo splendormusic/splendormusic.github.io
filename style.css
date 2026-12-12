@@ -834,3 +834,11 @@ details.tech-d{margin-top:16px}details.tech-d > summary{font-size:14px;color:var
 .licence-note b{color:var(--text)}
 @media (max-width:820px){ .lb-nav{width:42px;height:42px;font-size:26px} .lb-nav.prev{left:6px}.lb-nav.next{right:6px} }
 .hide-list{display:flex;flex-direction:column;gap:6px}
+
+/* v0.10.0: album price + curator links */
+.rel-album{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rel-album:empty{display:none}
+.album-save{white-space:nowrap}
+.album-save s{opacity:.7}
+.note.ok-note{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+#c-plan{display:flex;flex-direction:column;gap:10px}
