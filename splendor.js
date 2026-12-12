@@ -1,4 +1,4 @@
-/* Splendor Music: curation that runs itself, on chain (v0.13.0, 12 Dec 2026, his design).
+/* Splendor Music: curation that runs itself, on chain (v0.14.0, 12 Dec 2026, his design: live on declaration, signed reports, copy check).
    AI-generated music is not welcome on Splendor. Music here is recorded by people; if AI assisted (an AI drummer or bass
    player, like a drum machine or a bass loop would), the artist says how in their own words, and that gets reviewed.
    1. The artist releases on Vibrr, signs in here and SIGNS A DECLARATION from their own wallet: how it was made (recorded
@@ -23,7 +23,7 @@ const SPL_SINCE = "2026-12-12T00:00:00.000Z"; // nothing before this exists
 const FEE = [{ contract: "eosio.token", sym: "XPR", qty: "0.0001 XPR", amount: "0.0001", unit: 0.0001 },
              { contract: "xtokens", sym: "XUSDC", qty: "0.000001 XUSDC", amount: "0.000001", unit: 0.000001 }];
 const PROMISE = "Recorded by people. My own work, or I hold the rights. All true.";
-const SPL = { ok: false, rows: [], decl: new Map(), dec: new Map(), pool: [], ready: Promise.resolve() };
+const SPL = { ok: false, rows: [], decl: new Map(), dec: new Map(), reports: new Map(), pool: [], ready: Promise.resolve() };
 const cleanText = (s, max) => { s = String(s || "").replace(/[|\r\n\t]+/g, " / ").replace(/\s+/g, " ").trim(); while (new TextEncoder().encode(s).length > max) s = s.slice(0, -1); return s; };
 
 /* ---------- reading the record ---------- */
@@ -33,7 +33,7 @@ async function fetchT(url, ms = 7000) {
 }
 function splRow(a) {
   const d = a?.act?.data || {}, memo = String(d.memo || "");
-  if (!/^splendor (declaration|ai use|approved|declined|removed) \|/i.test(memo)) return null;
+  if (!/^splendor (declaration|ai use|approved|declined|removed|report) \|/i.test(memo)) return null;
   const ts = String(a["@timestamp"] || ""), time = Date.parse(/z$/i.test(ts) ? ts : ts + "Z") || 0;
   return { from: String(d.from || ""), to: String(d.to || ""), memo: memo.slice(0, 256), time, trx: String(a.trx_id || ""), seq: +a.global_sequence || time };
 }
@@ -63,7 +63,7 @@ function applyRows(rows) {
   const seen = new Set();
   const k = r => (r.trx || r.seq) + "|" + r.from + "|" + r.memo;
   SPL.rows = rows.filter(r => r && !seen.has(k(r)) && seen.add(k(r))).sort((a, b) => a.seq - b.seq);
-  SPL.decl.clear(); SPL.dec.clear();
+  SPL.decl.clear(); SPL.dec.clear(); SPL.reports.clear();
   const recFor = (col, r) => {
     const key = col + "|" + r.from;
     if (!SPL.decl.has(key)) SPL.decl.set(key, { col, from: r.from, all: null, songs: new Map(), words: "", first: r.time, last: r.time, trx: r.trx });
@@ -83,6 +83,9 @@ function applyRows(rows) {
       else if (/^songs [0-9 ]+$/.test(scope)) scope.slice(6).split(/\s+/).filter(Boolean).forEach(id => rec.songs.set(id, e));
     } else if (kind === "ai use" && toUs) {
       recFor(col, r).words = cleanText(p.slice(2).join(" / "), 240);
+    } else if (kind === "report" && r.to === CURATOR) {           // anyone signed in can report AI use; one per account per release
+      const list = SPL.reports.get(col) || []; if (!list.some(x => x.from === r.from)) list.push({ from: r.from, song: /^[0-9]+$/.test(p[2] || "") ? p[2] : "", reason: cleanText(p.slice(3).join(" / ") || p[2] || "", 200), time: r.time, trx: r.trx });
+      SPL.reports.set(col, list);
     } else if (r.from === CURATOR && ["approved", "declined", "removed"].includes(kind)) {
       const badge = p.slice(3).find(x => /^badge:/i.test(x));
       SPL.dec.set(col, { state: kind, note: String(p[2] || "").slice(0, 160), badge: badge ? cleanText(badge.replace(/^badge:\s*/i, ""), 120) : "", time: r.time, trx: r.trx, to: r.to });
@@ -90,14 +93,17 @@ function applyRows(rows) {
   }
 }
 const declOf = (col, author) => SPL.decl.get(col + "|" + author) || null;
+// LIVE ON DECLARATION (his call 12 Dec 2026): a KYC'd artist's signed declaration puts the release live straight away.
+// Nothing is held automatically. Lachlan's "approved" signs it off (sets its badge note); "removed" takes it down until he
+// approves it again. No AI detector is used: tested 12 Dec 2026 (SONICS alpha/beta/gamma), none could tell his 2018 studio
+// album from releases that declare AI. Scores never go public (his call). Retest any new detector the same way first.
 function approvalOf(col, author) {
   const dec = SPL.dec.get(col), rec = declOf(col, author), manual = typeof SPLENDOR_APPROVED !== "undefined" && Object.prototype.hasOwnProperty.call(SPLENDOR_APPROVED.collections || {}, col);
   if (dec?.state === "removed") return { state: "removed", dec, rec };
-  if (dec?.state === "approved") return { state: "approved", dec, rec };
-  if (author === CURATOR && rec) return { state: "approved", self: true, rec };
-  if (manual) return { state: "approved", manual: true, rec };
-  if (dec?.state === "declined" && (!rec || rec.last <= dec.time)) return { state: "declined", dec, rec };
-  if (rec) return { state: "submitted", rec, dec };
+  if (dec?.state === "declined" && (!rec || rec.last <= dec.time)) return { state: "removed", dec, rec };
+  if (dec?.state === "approved") return { state: "approved", kept: true, dec, rec };
+  if (manual) return { state: "approved", manual: true, rec, dec };
+  if (rec) return { state: "approved", live: true, rec, dec };
   return { state: "none" };
 }
 const isApproved = t => { const c = t.collection || {}; return approvalOf(c.collection_name, c.author).state === "approved"; };
@@ -133,10 +139,45 @@ function madePanel(t) {
          <p style="margin:6px 0 0">${esc(m.text)}</p>
          ${m.words ? `<p class="made-words">“${esc(m.words)}”<span class="muted small">${esc(t.artist)}, on how AI was used</span></p>` : ""}
          <p class="muted small" style="margin:8px 0 0">Declared by the artist and signed from their own wallet on ${esc(date(m.time))}. ${m.trx ? `<a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/transaction/${enc(m.trx)}">See the signed declaration ↗</a>` : ""}</p>`}
+    ${copiesLine(t)}
     ${isrc ? `<div class="match" id="isrc-match" data-isrc="${esc(isrc)}"><span class="muted small">Checking the public record for ISRC ${esc(isrc)}…</span></div>` : ""}
-    ${links.length ? `<div style="margin-top:10px">${links.map(([n, u]) => `<a class="pill" target="_blank" rel="noopener" href="${esc(u)}">${n} ↗</a>`).join("")}</div>` : ""}
+    <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">${links.map(([n, u]) => `<a class="pill" target="_blank" rel="noopener" href="${esc(u)}">${n} ↗</a>`).join("")}
+      <button class="btn ghost sm report-btn" data-report="${esc(t.id)}" title="Think this song's AI use isn't declared honestly? Tell Splendor.">Report AI use</button></div>
   </div>`;
 }
+// copies: the same ISRC or the same audio file minted by ANOTHER account (anyone's mints, verified or not)
+function copiesOf(t) {
+  const isrc = String(t.d?.isrc || "").trim().toUpperCase(), audio = String(t.d?.audio || "").trim();
+  const seen = new Set();
+  return (SPL.everything || []).filter(x => {
+    const d = x.immutable_data || {}, a = x.collection?.author;
+    if (!a || a === t.author || seen.has(a)) return false;
+    const hit = (isrc && String(d.isrc || "").trim().toUpperCase() === isrc) || (audio && String(d.audio || "").trim() === audio);
+    if (hit) seen.add(a); return hit;
+  }).map(x => x.collection.author);
+}
+const copiesLine = t => { const c = copiesOf(t);
+  return c.length ? `<div class="si-line flag"><b>⚠ Copies</b> The same song is also minted by ${c.map(a => `<a href="${EXPLORER}/account/${enc(a)}" target="_blank" rel="noopener" style="color:var(--accent)">@${esc(a)}</a>`).join(", ")}</div>`
+    : `<div class="si-line clear"><b>✓ No copies</b> <span class="muted small">No other account has minted this song (same ISRC or same audio).</span></div>`; };
+function reportModal(id) {
+  const t = byId.get(String(id)); if (!t) return;
+  if (!verified()) { toast("Sign in with WebAuth to report"); accountMenu(); return; }
+  const md = modal(`<div class="m-head"><div><h3>Report AI use</h3><div class="muted small">${esc(t.title)} · ${esc(t.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
+    <div class="m-body decl">
+      <p class="muted" style="margin-top:0">If you think this song's AI use isn't declared honestly, tell Splendor. Your report is signed from your account (0.0001 XPR) so it can't be faked, and Lachlan looks at every one. Reports are about AI use only, not taste.</p>
+      <label class="field">What makes you think so?<textarea id="r-why" rows="3" maxlength="150" placeholder="e.g. The vocals sound generated, and the same song is on Suno's public feed."></textarea></label>
+      <div id="r-status" class="err"></div>
+    </div>
+    <div class="m-foot"><button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="r-go">Sign with WebAuth · 0.0001 XPR</button></div>`);
+  $("#r-go", md).onclick = async () => {
+    const why = cleanText($("#r-why", md).value, 150), b = $("#r-go", md), st = $("#r-status", md);
+    if (why.length < 8) { st.textContent = "Tell us a little about why."; return; }
+    b.disabled = true; b.textContent = "Approve in WebAuth…"; st.textContent = "";
+    try { const head = `Splendor report | ${t.collection} | ${t.id} | `; await signMemos(CURATOR, [head + cleanText(why, 256 - bytes(head))]); MODAL_DIRTY = true; closeModal(); toast("Thanks. Your report is in, and it's on the record."); }
+    catch (e) { b.disabled = false; b.textContent = "Sign with WebAuth · 0.0001 XPR"; st.innerHTML = signErr(e); }
+  };
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-report]"); if (b) reportModal(b.dataset.report); });
 
 /* ---------- the match: ISRC against the public record ----------
    Deezer's public API has no CORS, only JSONP, so the lookup runs inside a SANDBOXED frame (its own blank origin: it can't
@@ -254,8 +295,8 @@ function poolReleases(filter) {
   return [...by.values()].sort((a, b) => b.created - a.created);
 }
 const STATE_PILL = {
-  approved: `<span class="pill ok">✓ Live on Splendor</span>`, submitted: `<span class="pill hot">Waiting for a listen</span>`,
-  declined: `<span class="pill warn">Not approved</span>`, removed: `<span class="pill warn">Taken down</span>`, none: `<span class="pill">Not submitted</span>`
+  approved: `<span class="pill ok">✓ Live on Splendor</span>`,
+  removed: `<span class="pill warn">Taken down</span>`, none: `<span class="pill">Not on Splendor yet</span>`
 };
 function groupMade(g) {
   const codes = g.tracks.map(t => madeOf(t).code);
@@ -271,7 +312,7 @@ function submitPage() {
     <div class="steps three" style="margin-top:18px">
       <div class="step"><span class="k">1</span><b>Release on Vibrr</b><p>Mint it on <a href="https://vibrr.ai" target="_blank" rel="noopener" style="color:var(--accent)">Vibrr</a> with your credits and ISRC codes.</p></div>
       <div class="step"><span class="k">2</span><b>Sign your declaration</b><p>Recorded completely by people, or by people assisted with AI, and that it's your own work.</p></div>
-      <div class="step"><span class="k">3</span><b>I listen</b><p>Every release is heard. When it's approved, its badge is set, a “Splendor approved” note lands in your wallet and it goes live.</p></div>
+      <div class="step"><span class="k">3</span><b>It goes live</b><p>Straight away, with your badges and the <a href="#/si" style="color:var(--accent)">SI check</a> on every song: the same checks for everyone.</p></div>
     </div></section>`;
   if (!m || !v) {
     view().innerHTML = intro + `<div class="empty-state"><b>Sign in with the account you release on</b>Your declaration is signed from that account, so we know it's really you.<div class="actions" style="justify-content:center"><button class="btn" id="sb-sign">Sign in with WebAuth</button></div></div>`;
@@ -285,11 +326,10 @@ function submitPage() {
         <img src="${esc(ipfs(g.img))}" alt="">
         <div class="sub-main"><b>${esc(g.titles.join(" · "))}</b><div class="muted small">${esc(g.artist)} · ${plural(g.tracks.length, "song")}</div>
           <div style="margin-top:8px">${STATE_PILL[a.state]} ${groupMade(g)}</div>
-          ${a.state === "declined" ? `<div class="muted small" style="margin-top:6px">Note from Splendor: ${esc(a.dec.note || "no reason given")}. You can update your declaration and submit again.</div>` : ""}
           ${a.state === "removed" ? `<div class="muted small" style="margin-top:6px">Taken down: ${esc(a.dec.note || "no reason given")}.</div>` : ""}
-          ${a.state === "approved" && a.self ? `<div class="muted small" style="margin-top:6px">Your own release as Splendor's curator: live as soon as it's declared.</div>` : ""}
+          ${a.state === "approved" && !a.rec ? `<div class="muted small" style="margin-top:6px">Live, but not declared yet: sign how it was made so every song gets its badge.</div>` : ""}
         </div>
-        <div class="sub-acts">${a.state === "removed" ? "" : `<button class="btn ${a.rec ? "ghost " : ""}sm" data-declare="${esc(g.col)}">${a.rec ? "Update declaration" : a.state === "approved" ? "Declare how it was made" : "Submit"}</button>`}
+        <div class="sub-acts">${a.state === "removed" ? "" : `<button class="btn ${a.rec ? "ghost " : ""}sm" data-declare="${esc(g.col)}">${a.rec ? "Update declaration" : a.state === "approved" ? "Declare how it was made" : "Declare and go live"}</button>`}
           <button class="btn ghost sm" data-hear="${esc(g.col)}">▶ Hear it</button></div>
       </div>`; }).join("")}</div>`
       : `<div class="empty-state"><b>No music found for @${esc(m)}</b>${kycd || !SPL.pool.length ? "Release it on Vibrr first, with this account as the collection's creator, then come back." : "Every artist on Splendor is ID-verified. Verify your identity in WebAuth, then come back."}</div>`}
@@ -356,41 +396,49 @@ function declareModal(g) {
       const to = String(WALLET.session?.auth?.actor || "") === CURATOR ? DECL_SELF_TO : CURATOR;
       await signMemos(to, p.memos);
       MODAL_DIRTY = true; closeModal();
-      const live = approvalOf(g.col, g.author).state === "approved";
-      toast(live ? "Declared ✓ Your badges update now (refreshing…)" : "Submitted ✓ I'll listen, and you'll get a note in your wallet");
-      if (live) setTimeout(() => location.reload(), 1600); else route(true);
+      toast("Declared ✓ It's live on Splendor (refreshing…)");
+      setTimeout(() => location.reload(), 1600);
     } catch (e) { st.innerHTML = signErr(e); refresh(); }
   };
 }
 
 /* ---------- the curator's side: Review (only for the curation account, signed in) ---------- */
 const groupHasAi = g => g.tracks.some(t => madeOf(t).code === "assisted");
-// an AI-assisted release approved without a badge note: ask once (inline, no browser dialog) before signing
+// an AI-assisted release kept live without a badge note: ask once (inline, no browser dialog) before signing
 const BADGE_ASKED = new Set();
 function confirm_(col) {
   if (BADGE_ASKED.has(col)) return true;
-  BADGE_ASKED.add(col); const e = $(`[data-err="${col}"]`); if (e) e.textContent = "No badge note yet: listeners will see just “AI-assisted” plus the artist's words. Tap Approve again to go ahead, or add a note.";
+  BADGE_ASKED.add(col); const e = $(`[data-err="${col}"]`); if (e) e.textContent = "No badge note yet: listeners will see just “AI-assisted” plus the artist's words. Tap again to go ahead, or add a note.";
   return false;
 }
+/* the curator's WATCH LIST (live on declaration, his call 12 Dec 2026): flagged -> live -> taken down.
+   Flags here are public facts only: listener reports of AI use, and copies minted by another account. */
 function reviewPage() {
-  if (me() !== CURATOR || !verified()) { view().innerHTML = `<div class="empty-state"><b>For Splendor's curator</b>Sign in as @${CURATOR} with WebAuth to review submissions.<div class="actions" style="justify-content:center"><button class="btn" id="rv-sign">Sign in with WebAuth</button></div></div>`; $("#rv-sign").onclick = accountMenu; return; }
-  const all = poolReleases(() => true).map(g => ({ ...g, a: approvalOf(g.col, g.author) }));
-  const waiting = all.filter(g => g.a.state === "submitted"), live = all.filter(g => g.a.state === "approved"), other = all.filter(g => g.a.state === "declined" || g.a.state === "removed");
+  if (me() !== CURATOR || !verified()) { view().innerHTML = `<div class="empty-state"><b>For Splendor's curator</b>Sign in as @${CURATOR} with WebAuth to see the watch list.<div class="actions" style="justify-content:center"><button class="btn" id="rv-sign">Sign in with WebAuth</button></div></div>`; $("#rv-sign").onclick = accountMenu; return; }
+  const all = poolReleases(() => true).map(g => { const a = approvalOf(g.col, g.author), since = a.kept ? a.dec.time : 0;
+      return { ...g, a, reps: (SPL.reports.get(g.col) || []).filter(r => r.time > since), copies: [...new Set(g.tracks.flatMap(copiesOf))] }; })
+    .filter(g => g.a.state !== "none");
+  const flagged = all.filter(g => g.a.state === "approved" && (g.reps.length || (!g.a.kept && g.copies.length)));
+  const live = all.filter(g => g.a.state === "approved" && !flagged.includes(g)), down = all.filter(g => g.a.state === "removed");
+  const meta = x => { const c = copiesOf(x); return `${x.d.isrc ? "ISRC" : "no ISRC"}${c.length ? ` · copy: @${c.join(", @")}` : ""}`; };
+  const badgeIn = g => groupHasAi(g) ? `<input class="rv-note rv-badge" data-badge="${esc(g.col)}" maxlength="60" value="${esc(g.a.dec?.badge || "")}" placeholder="Badge note listeners see, e.g. AI drums and bass">` : "";
+  const downIn = g => `<input class="rv-note" data-note="${esc(g.col)}" maxlength="120" placeholder="Reason, if you take it down"><button class="btn ghost sm" data-dec="removed" data-c="${esc(g.col)}">Take down</button>`;
   const card = (g, acts) => `<div class="panel rv-card" data-col="${esc(g.col)}">
       <div class="rv-top"><img src="${esc(ipfs(g.img))}" alt=""><div><b>${esc(g.titles.join(" · "))}</b><div class="muted small">${esc(g.artist)} · @${esc(g.author)} ${KYC.ok.has(g.author) ? "· ✓ ID-verified" : ""} · ${plural(g.tracks.length, "song")}</div>
-        <div style="margin-top:6px">${STATE_PILL[g.a.state]} ${groupMade(g)} ${g.a.rec ? `<a class="muted small" target="_blank" rel="noopener" href="${EXPLORER}/transaction/${enc(g.a.rec.trx)}">declaration ↗</a>` : ""}</div></div></div>
-      ${listHead("ISRC")}<div class="tracks" data-list="rv-${esc(g.col)}">${g.tracks.map((t, i) => trackRow(t, i, { meta: x => x.d.isrc ? "ISRC " + x.d.isrc : "no ISRC" })).join("")}</div>
-      ${g.a.rec && [g.a.rec.all, ...g.a.rec.songs.values()].some(e => e?.made === "assisted") ? `<div class="rv-words"><b>How they used AI</b> <span class="muted small">(${g.tracks.filter(t => madeOf(t).code === "assisted").length} of ${g.tracks.length} songs)</span><p>“${esc(g.a.rec.words || "no details given")}”</p></div>` : ""}
+        <div style="margin-top:6px">${STATE_PILL[g.a.state]} ${groupMade(g)} ${g.a.rec ? `<a class="muted small" target="_blank" rel="noopener" href="${EXPLORER}/transaction/${enc(g.a.rec.trx)}">declaration ↗</a>` : `<span class="muted small">not declared</span>`}</div></div></div>
+      ${g.copies.length ? `<div class="rv-reps"><b>Copies</b><div class="small">The same ISRC or audio is also minted by @${g.copies.map(esc).join(", @")}</div></div>` : ""}
+      ${g.a.rec && groupHasAi(g) ? `<div class="rv-words"><b>How they used AI</b> <span class="muted small">(${g.tracks.filter(t => madeOf(t).code === "assisted").length} of ${g.tracks.length} songs)</span><p>“${esc(g.a.rec.words || "no details given")}”</p></div>` : ""}
+      ${g.reps.length ? `<div class="rv-reps"><b>${plural(g.reps.length, "report")} of AI use</b>${g.reps.map(r => `<div class="small">@${esc(r.from)}: “${esc(r.reason)}” <a class="muted" target="_blank" rel="noopener" href="${EXPLORER}/transaction/${enc(r.trx)}">↗</a></div>`).join("")}</div>` : ""}
+      ${listHead("ISRC")}<div class="tracks" data-list="rv-${esc(g.col)}">${g.tracks.map((t, i) => trackRow(t, i, { meta })).join("")}</div>
       <div class="rv-match" data-match="${esc(g.col)}"><button class="btn ghost sm" data-check="${esc(g.col)}">Check ISRCs against the public record</button></div>
       <div class="rv-acts">${acts}</div><div class="err" data-err="${esc(g.col)}"></div></div>`;
-  view().innerHTML = `<div class="row-head" style="margin-top:0"><div><div class="eyebrow">Splendor · curator</div><h1 style="margin:0">Review</h1></div></div>
-    <p class="muted">Listen, check the match, then approve or decline. Each decision is signed from @${CURATOR} (0.0001 XPR to the artist, with your note in the memo).</p>
-    <div class="row-head"><h2>Waiting for a listen</h2><span class="muted small">${waiting.length}</span></div>
-    ${waiting.length ? waiting.map(g => card(g, `${groupHasAi(g) ? `<input class="rv-note rv-badge" data-badge="${esc(g.col)}" maxlength="60" placeholder="Badge note listeners see, e.g. AI drums and bass">` : ""}<button class="btn sm" data-dec="approved" data-c="${esc(g.col)}">✓ Approve</button>
-        <input class="rv-note" data-note="${esc(g.col)}" maxlength="120" placeholder="Reason, if you decline"><button class="btn ghost sm" data-dec="declined" data-c="${esc(g.col)}">Decline</button>`)).join("") : `<p class="muted">Nothing waiting right now.</p>`}
+  view().innerHTML = `<div class="row-head" style="margin-top:0"><div><div class="eyebrow">Splendor · curator</div><h1 style="margin:0">Watch list</h1></div></div>
+    <p class="muted">Releases go live as soon as they're declared. Listener reports of AI use and copies minted by other accounts show up here. Each decision is signed from @${CURATOR} (0.0001 XPR to the artist).</p>
+    <div class="row-head"><h2>Flagged, still live</h2><span class="muted small">${flagged.length}</span></div>
+    ${flagged.length ? flagged.map(g => card(g, `${badgeIn(g)}<button class="btn sm" data-dec="approved" data-c="${esc(g.col)}">✓ Listened: keep it</button>${downIn(g)}`)).join("") : `<p class="muted">No flags.</p>`}
     <div class="row-head"><h2>Live on Splendor</h2><span class="muted small">${live.length}</span></div>
-    ${live.map(g => card(g, g.author === CURATOR ? `<span class="muted small">Your own release</span>` : `<input class="rv-note" data-note="${esc(g.col)}" maxlength="120" placeholder="Reason for taking it down"><button class="btn ghost sm" data-dec="removed" data-c="${esc(g.col)}">Take down</button>`)).join("")}
-    ${other.length ? `<div class="row-head"><h2>Declined or taken down</h2></div>${other.map(g => card(g, `<span class="muted small">${esc(g.a.dec?.note || "")}</span> <button class="btn ghost sm" data-dec="approved" data-c="${esc(g.col)}">Approve after all</button>`)).join("")}` : ""}
+    ${live.map(g => card(g, `${groupHasAi(g) ? `${badgeIn(g)}<button class="btn ghost sm" data-dec="approved" data-c="${esc(g.col)}">Set badge note</button>` : ""}${downIn(g)}`)).join("")}
+    ${down.length ? `<div class="row-head"><h2>Taken down</h2></div>${down.map(g => card(g, `<span class="muted small">${esc(g.a.dec?.note || "")}</span> <button class="btn ghost sm" data-dec="approved" data-c="${esc(g.col)}">Put it back</button>`)).join("")}` : ""}
     ${SPL.ok ? "" : `<p class="note">Couldn't read the latest record from the chain, so this may be behind. Reload in a minute.</p>`}`;
   const by = new Map(all.map(g => [g.col, g]));
   for (const g of all) LISTS["rv-" + g.col] = g.tracks;
@@ -403,12 +451,33 @@ function reviewPage() {
   $$("[data-dec]").forEach(b => b.onclick = async () => {
     const col = b.dataset.c, g = by.get(col), state = b.dataset.dec, err = $(`[data-err="${col}"]`);
     const note = String($(`[data-note="${col}"]`)?.value || "").replace(/[|\n\r]+/g, " ").trim().slice(0, 120);
-    if ((state === "declined" || state === "removed") && !note) { err.textContent = "Add a short reason first: the artist sees it."; return; }
+    if (state === "removed" && !note) { err.textContent = "Add a short reason first: the artist sees it."; return; }
     const badge = state === "approved" ? cleanText($(`[data-badge="${col}"]`)?.value || "", 80) : "";
     if (state === "approved" && groupHasAi(g) && !badge && !confirm_(col)) return;
     const memo = `Splendor ${state} | ${col} | ${state === "approved" ? "Welcome to Splendor Music" : note}${badge ? ` | badge: ${badge}` : ""}`;
     b.disabled = true; err.textContent = "";
-    try { await signMemos(g.author, [memo]); toast(state === "approved" ? "Approved ✓ It's live (refreshing…)" : state === "declined" ? "Declined. The artist gets your note." : "Taken down (refreshing…)"); setTimeout(() => location.reload(), 1600); }
+    try { await signMemos(g.author === CURATOR ? DECL_SELF_TO : g.author, [memo]); toast(state === "approved" ? "Signed ✓ (refreshing…)" : "Taken down (refreshing…)"); setTimeout(() => location.reload(), 1600); }
     catch (e) { b.disabled = false; err.innerHTML = signErr(e); }
   });
+}
+
+/* ---------- the public page: how the SI check works ---------- */
+function siPage() {
+  view().innerHTML = `
+  <section class="manifesto" style="padding:36px"><div class="eyebrow">Trust &amp; safety</div><h1 style="font-size:42px">The SI check</h1>
+    <p>The same checks for every release on Splendor, mine included. They check facts, never taste: nobody gets a better or worse result for their style, their size or who they know.</p></section>
+  <div class="trust-grid">
+    <div class="panel"><h2>On every song's Passport</h2>
+      <div class="check-row"><span class="i">1</span><span><b>How it was made</b><span class="muted small">The artist's own declaration, signed from their ID-verified account: recorded by people, or by people assisted with AI, in their own words.</span></span></div>
+      <div class="check-row"><span class="i">2</span><span><b>The match</b><span class="muted small">The song's ISRC against the public streaming record: same title, same artist.</span></span></div>
+      <div class="check-row"><span class="i">3</span><span><b>Copies</b><span class="muted small">Whether anyone else has minted the same song (the same ISRC or the same audio file).</span></span></div></div>
+    <div class="panel"><h2>And from listeners</h2>
+      <div class="check-row"><span class="i">4</span><span><b>Reports</b><span class="muted small">Anyone signed in can tap <b style="color:var(--text)">Report AI use</b> on a song's Passport. Every report is signed, so it can't be faked, and every one gets a listen.</span></span></div>
+      <div class="check-row"><span class="i">5</span><span><b>A person decides</b><span class="muted small">Music is only taken down by a person who has listened, and the reason is signed on chain for the artist to see.</span></span></div></div>
+  </div>
+  <div class="trust-grid">
+    <div class="panel"><h2>Why there's no AI detector</h2><p class="muted" style="margin-top:0">We tested open-source AI music detectors from published research (<a target="_blank" rel="noopener" style="color:var(--accent)" href="https://arxiv.org/abs/2408.14080">SONICS</a>) on real studio recordings made before AI music tools existed. They scored them as “AI” as often as songs that declare AI use. Polished, professionally mastered music can look “AI” to them. A wrong score next to an artist's song does real harm, so Splendor doesn't use one. When a fair one comes along, it gets the same test first.</p></div>
+    <div class="panel"><h2>The record is the proof</h2><p class="muted" style="margin-top:0">Declarations, approvals, take-downs and reports all live on chain, for anyone to read. An artist who declares falsely has signed that declaration from an ID-verified account, and it stays on the record.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><a class="pill" target="_blank" rel="noopener" href="${EXPLORER}/account/${CURATOR}">The record on chain ↗</a><a class="pill" href="#/trust">Trust &amp; safety</a></div></div>
+  </div>`;
 }

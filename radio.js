@@ -70,7 +70,7 @@ function radioHome() {
         <div class="leg"><span class="sw" style="background:var(--c2)"></span><b style="font-family:Inter;font-size:14px">Undiscovered</b><span class="r">fewer collects = more room to grow</span><b>${RADIO.weights.under * 100}%</b></div>
         <div class="leg"><span class="sw" style="background:var(--c3)"></span><b style="font-family:Inter;font-size:14px">Complete Passport</b><span class="r">credits, owners, permissions, pay shares, story</span><b>${RADIO.weights.passport * 100}%</b></div>
       </div>
-      <p class="muted small">Every station shares its slots fairly between artists so nobody dominates. Only music approved by Splendor is played. Next: picks that actually listen to the music (sound, craft, originality), community signals from curators with good track records, and every pick logged on chain so anyone can audit it.</p>
+      <p class="muted small">Every station shares its slots fairly between artists so nobody dominates. Only music on Splendor is played: ID-verified artists, every release signed for on chain. Next: picks that actually listen to the music (sound, craft, originality), community signals from curators with good track records, and every pick logged on chain so anyone can audit it.</p>
       <p class="muted small"><b style="color:var(--text)">Vibrr Radio</b> is Vibrr's own live station.${st.some(x => x.slug === "vibrr-radio") ? " Here it plays the Splendor-approved songs from it, ordered by real plays from Vibrr's feed." : ""} <a href="https://vibrr.ai/radio" target="_blank" rel="noopener" style="color:var(--accent)">Hear the full station on Vibrr ↗</a></p></div>
     <div class="panel"><h2>For artists</h2>
       <ol class="rules">
@@ -102,7 +102,7 @@ function radioSubmit() {
   const subs = store.get("radioSubs", []);
   const st = radioStations().filter(s => s.slug === "new-talent" || s.slug.startsWith("genre-"));
   view().innerHTML = `<div class="row-head" style="margin-top:0"><div><div class="eyebrow">Splendor Radio</div><h1 style="margin:0">Submit your music</h1></div><a class="btn ghost sm" href="#/radio">Back to Splendor Radio</a></div>
-    <p class="muted" style="max-width:760px">Free to submit. No pay-to-play, ever. Picks come from the open rules. Your music must already be minted and approved by Splendor, with your account on the collection or in the Passport's split.</p>
+    <p class="muted" style="max-width:760px">Free to submit. No pay-to-play, ever. Picks come from the open rules. Your music must already be minted and live on Splendor, with your account on the collection or in the Passport's split.</p>
     ${!m ? `<div class="empty-state"><b>Sign in first</b>So we know which minted music is yours.<div class="actions" style="justify-content:center"><button class="btn" id="rs-sign">Sign in with WebAuth</button></div></div>` : `
     <div class="sim" style="grid-template-columns:1fr 360px">
       <div class="panel"><h2>Your minted music <span class="n">${esc(m)}</span></h2>

@@ -1,4 +1,4 @@
-/* Splendor Music: v0.13.0 (12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Splendor-approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Splendor Music: v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Splendor-approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Splendor Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -139,6 +139,7 @@ async function load() {
   const have = new Set(all.map(t => String(t.template_id))), extra = [...VR.byId.keys()].filter(id => !have.has(id)).slice(0, 100);
   if (extra.length) try { all = all.concat(await getJSON(`${API}/templates?ids=${extra.join(",")}&limit=100`)); } catch {}
   // only music released by identity-verified accounts: no imposters (if the check can't run, nothing is hidden)
+  if (typeof SPL !== "undefined") SPL.everything = all.slice();   // every mint, verified or not: for the copy check (splendor.js)
   await loadKyc(new Set(all.map(t => t.collection?.author).filter(Boolean)));
   if (KYC.checked) all = all.filter(t => KYC.ok.has(t.collection?.author));
   // releases an artist has hidden (test mints etc.): gone from Splendor Music
@@ -584,7 +585,7 @@ function accountMenu() {
         <div style="display:flex;gap:8px;margin-top:10px"><input id="me-in" placeholder="e.g. splendor" value="${esc(cur)}" maxlength="12" autocomplete="off" spellcheck="false"><button class="btn ghost" id="me-save">View</button></div>
         <div class="err" id="me-err"></div></details>
     </div>
-    ${cur ? `<div class="m-body" style="padding-top:0"><a class="btn ghost" style="justify-content:center;width:100%" href="#/submit" data-mclose>Submit your music</a>${cur === (typeof CURATOR !== "undefined" ? CURATOR : "splendor") ? `<a class="btn ghost" style="justify-content:center;width:100%;margin-top:8px" href="#/review" data-mclose>Review submissions</a>` : ""}</div>` : ""}
+    ${cur ? `<div class="m-body" style="padding-top:0"><a class="btn ghost" style="justify-content:center;width:100%" href="#/submit" data-mclose>Submit your music</a>${cur === (typeof CURATOR !== "undefined" ? CURATOR : "splendor") ? `<a class="btn ghost" style="justify-content:center;width:100%;margin-top:8px" href="#/review" data-mclose>Watch list</a>` : ""}</div>` : ""}
     <div class="m-foot">${cur ? `<a class="btn ghost" href="#/u/${enc(cur)}" data-mclose>Open My Corner</a><button class="btn ghost" id="me-out">Sign out</button>` : ""}<button class="btn ghost" data-mclose>Close</button></div>`);
   const inp = $("#me-in", m);
   const save = () => {
@@ -613,14 +614,14 @@ function home() {
     <section class="hero"><div class="eyebrow">Splendor Music</div>
       <h1>Hear it. Own it. Pass it on.</h1>
       <p class="hero-sub">Music you keep, from artists you pay directly.</p>
-      <div class="verified-line"><span>✓</span> Every artist here is ID-verified, every release is approved before it goes up, and every song shows how it was made.</div>
+      <div class="verified-line"><span>✓</span> Every artist here is ID-verified, every release is signed for by its artist on chain, and every song shows how it was made.</div>
       <p>Every song comes with its Music Passport: who made it, who owns it, who gets paid. Artists release on Vibrr, you listen here, and when you share it, everyone who helped earns.</p>
       <div class="stats"><div class="stat"><b>${RELEASES.length}</b><span>${RELEASES.length === 1 ? "release" : "releases"}</span></div><div class="stat"><b>${TRACKS.length}</b><span>${TRACKS.length === 1 ? "song" : "songs"}</span></div><div class="stat"><b>${ARTISTS.length}</b><span>${ARTISTS.length === 1 ? "artist" : "artists"}</span></div><div class="stat"><b>${minted.toLocaleString()}</b><span>copies collected</span></div></div></section>
     ${recRels.length ? `<div class="row-head"><h2>Jump back in</h2></div><div class="grid">${recRels.map(relCard).join("")}</div>` : ""}
     <div class="row-head"><h2>Latest releases</h2><span class="muted">${plural(RELEASES.length, "release")}</span></div>
     <div class="chips" id="genres"><button class="chip on" data-g="">All</button>${genres.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
     <div class="grid" id="latest">${RELEASES.map(relCard).join("")}</div>
-    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Come join me on chain</h2><div class="muted">I'm Lachlan, the first artist on Splendor Music. Release on Vibrr, sign how your music was made, and I'll listen to every release.</div></div><span class="btn">Bring your music</span></a>
+    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Come join me on chain</h2><div class="muted">I'm Lachlan, the first artist on Splendor Music. Release on Vibrr, sign how your music was made, and you're live straight away.</div></div><span class="btn">Bring your music</span></a>
     <div class="row-head"><h2>Artists to discover</h2><a class="muted" href="#/artists">All artists</a></div>
     <div class="grid">${rising.map(artistCard).join("")}</div>
     ${typeof radioStations === "function" ? `<div class="row-head"><h2>Splendor Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
@@ -1734,7 +1735,8 @@ VIEWS.trust = async () => {
     <div class="panel"><h2>Check it yourself</h2>
       ${row("The WebAuth window tells the truth", "Before you approve, WebAuth shows the app name, the amount, who receives it (vibrrsplit, Vibrr's split contract) and the memo: mint,&lt;song&gt; for a song, with ,via:&lt;curator&gt; added when someone's link brought you, or album,&lt;number&gt; for a whole album. Nothing moves until you approve.")}
       ${row("Every collect is public", pr ? `Like this one: on ${date(pr.time)} @${esc(pr.buyer)} collected Pristine for ${num(pr.paid.n)} ${esc(pr.paid.sym)} and the split paid out in the same transaction. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/transaction/${enc(pr.trx)}">Look it up ↗</a>` : "Every payout is listed on the song's Music Passport with a link to the transaction.")}
-      ${row("Every release is declared and approved on chain", `Artists sign how their music was made from their own wallet, and every approval is a public transaction from @${esc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/account/${enc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}">Check them ↗</a>`)}
+      ${row("Every release is declared on chain", `Artists sign how their music was made from their own wallet, and every decision Splendor makes is a public transaction from @${esc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/account/${enc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}">Check them ↗</a>`)}
+      ${row("Every song gets the same SI check", `The artist's signed declaration, the ISRC match and a copy check on every Passport, plus listener reports. The same for everyone. <a href="#/si" style="color:var(--accent)">How it works</a>`)}
       ${row("Your music is yours on chain", "Each copy you collect is an NFT in your own XPR account. It shows on Vibrr, explorers and any XPR app, not just here.")}
       ${row("No passwords, no servers holding your data", "There's no Splendor Music account to hack. Your playlists and offline songs live on your device; what you own is read from the chain.")}
       ${row("Open code (at launch)", "The whole app will be public on GitHub and the website is built straight from it, so anyone can read every line.")}</div>
@@ -1774,7 +1776,7 @@ function forArtists() {
   <div class="steps">
     <div class="step"><span class="k">1</span><b>Release on Vibrr</b><p>Put your music out on <a href="https://vibrr.ai" target="_blank" rel="noopener" style="color:var(--accent)">Vibrr</a> with its Music Passport: credits, owners, who gets paid, and your ISRC codes if it's already out on streaming.</p></div>
     <div class="step"><span class="k">2</span><b>Sign your declaration</b><p>Sign in here with the same account and open <a href="#/submit" style="color:var(--accent)">Submit your music</a>. Say how it was recorded, completely by people or by people assisted with AI, and that it's your own work. You sign it from your own wallet, so it's on the record for good (0.0001 XPR, a fraction of a cent).</p></div>
-    <div class="step"><span class="k">3</span><b>I listen</b><p>I listen to every release and set its badge. When it's approved, a “Splendor approved” note lands in your wallet and your page goes live.</p></div>
+    <div class="step"><span class="k">3</span><b>You're live</b><p>Straight away. Every song then gets the <a href="#/si" style="color:var(--accent)">SI check</a>, the same checks for everyone. If a listener reports a song, I listen.</p></div>
     <div class="step"><span class="k">4</span><b>Make it yours</b><p>Tap Edit artist page for photos, bio, videos, links and lyrics, then put your Splendor Music link in your bios.</p></div>
   </div>
   <p class="muted small" style="margin-top:22px">Your privacy: your page shows your artist name, not your wallet. Questions? Message me on <a href="https://x.com/LachlanGrant90" target="_blank" rel="noopener" style="color:var(--accent)">X @LachlanGrant90</a>.</p>
@@ -1872,6 +1874,7 @@ function route(keep) {
     case "for-artists": forArtists(); break;
     case "submit": submitPage(); break;
     case "review": reviewPage(); break;
+    case "si": siPage(); break;
     default: if (VIEWS[p0]) VIEWS[p0](parts, rest); else notFound();
   }
   if (keep) window.scrollTo(0, sy);
