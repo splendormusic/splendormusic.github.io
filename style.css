@@ -869,3 +869,26 @@ pre.memo{white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height
 .rv-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rv-note{flex:1;min-width:180px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;color:var(--text)}
 @media (max-width:720px){.steps.three{grid-template-columns:1fr}.sub-card{grid-template-columns:56px 1fr}.sub-card img{width:56px;height:56px}.sub-acts{grid-column:1/-1;flex-direction:row}}
+
+/* ---------- v0.13.0: the declaration form (two options, his design 12 Dec 2026) ---------- */
+.decl-box{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin-bottom:12px;background:rgba(255,255,255,.02)}
+.decl-h{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 2px}
+.opt-card{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt-card input{margin-top:4px;flex:none;accent-color:var(--accent)}
+.opt-card b{display:block;font-size:15px}
+.opt-card small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.4}
+.opt-card:has(input:checked){border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 10%,transparent)}
+.d-ai{margin:6px 0 4px;padding:12px 14px;border-radius:12px;background:var(--panel2)}
+.d-ai .field{display:block;font-weight:600;font-size:14px}
+.d-ai textarea{display:block;width:100%;margin-top:8px;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit;font-weight:400;resize:vertical}
+.d-count{margin-top:6px}
+.d-songs{margin-top:10px}
+.linkish{background:none;border:0;color:var(--accent);font-size:12.5px;cursor:pointer;padding:0 4px}
+.decl-firm{margin:8px 2px 2px;font-size:12.5px;color:var(--warn)}
+.decl-sign summary{cursor:pointer;margin:2px 0 6px}
+.made-note{display:block;font-size:14px;font-weight:600;color:var(--text);margin-top:2px}
+.made-words{margin:10px 0 0;padding:10px 14px;border-left:3px solid var(--warn);background:rgba(251,191,36,.06);border-radius:0 10px 10px 0;font-style:normal}
+.made-words .muted{display:block;margin-top:4px}
+.rv-words{margin:10px 0;padding:10px 14px;border-radius:10px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.25)}
+.rv-words p{margin:4px 0 0}
+.rv-badge{max-width:340px}
