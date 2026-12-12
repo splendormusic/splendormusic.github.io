@@ -18,16 +18,17 @@ function siPick(t) {
   return { score, why, fresh, under, passport };
 }
 function spread(list, perArtist = RADIO.perArtist, max = 25) {
-  const n = new Map(), out = [];
-  for (const t of list) { if ((n.get(t.artist) || 0) >= perArtist) continue; n.set(t.artist, (n.get(t.artist) || 0) + 1); out.push(t); if (out.length >= max) break; }
+  // fair share: while only a few artists are on, the cap rises so stations aren't tiny (2 artists, 25 slots = up to 13 each)
+  const n = new Map(), out = [], cap = Math.max(perArtist, Math.ceil(max / (new Set(list.map(t => t.artist)).size || 1)));
+  for (const t of list) { if ((n.get(t.artist) || 0) >= cap) continue; n.set(t.artist, (n.get(t.artist) || 0) + 1); out.push(t); if (out.length >= max) break; }
   return out;
 }
 function radioStations() {
   const bySi = TRACKS.slice().sort((a, b) => siPick(b).score - siPick(a).score);
   const st = [{ slug: "new-talent", name: "New Talent", blurb: "Newer artists still waiting to be discovered, picked by our open rules.", tracks: spread(bySi, 2, 25), h: 300 },
-              { slug: "fresh", name: "Fresh Drops", blurb: "The newest releases on the network.", tracks: spread(TRACKS.slice().sort((a, b) => b.created - a.created), 3, 25), h: 190 }];
+              { slug: "fresh", name: "Fresh Drops", blurb: "The newest releases on Splendor.", tracks: spread(TRACKS.slice().sort((a, b) => b.created - a.created), 3, 25), h: 190 }];
   const g = new Map();
-  TRACKS.forEach(t => String(t.d.genre || "").split(/[|,/]/).map(x => x.trim()).filter(x => x && x.length < 24)
+  TRACKS.forEach(t => String(t.d.genre || "").split(/[|,]/).map(x => x.trim()).filter(x => x && x.length < 24)
     .forEach(x => { const k = x.toLowerCase(); if (!g.has(k)) g.set(k, { name: x, list: [] }); if (!g.get(k).list.includes(t)) g.get(k).list.push(t); }));
   [...g.values()].filter(x => x.list.length >= 3).sort((a, b) => b.list.length - a.list.length).slice(0, 8)
     .forEach(x => st.push({ slug: "genre-" + slugify(x.name), name: `${x.name} Radio`, blurb: `${x.name} from across Splendor Music, best picks first.`, tracks: spread(x.list.sort((a, b) => siPick(b).score - siPick(a).score), 3, 30), h: hue(x.name) }));
@@ -37,9 +38,9 @@ function radioStations() {
   // Vibrr Radio, live: the songs artists opted in on Vibrr, most played first (plays + reactions straight from Vibrr's feed)
   if (typeof VR !== "undefined" && VR.ok) {
     const vt = [...VR.byId.keys()].map(id => byId.get(id)).filter(Boolean).sort((a, b) => VR.byId.get(b.id).plays - VR.byId.get(a.id).plays);
-    const plays = [...VR.byId.values()].reduce((n, v) => n + v.plays, 0);
+    const plays = vt.reduce((n, x) => n + (VR.byId.get(x.id)?.plays || 0), 0);
     st.unshift({ slug: "vibrr-radio", name: "Vibrr Radio", chip: "VIBRR RADIO · LIVE", ctx: "Vibrr Radio · live", eyebrow: "Live from Vibrr Radio",
-      blurb: `Live from Vibrr Radio: the songs artists opted in on Vibrr, most played first. ${plays.toLocaleString()} plays so far. Plays and reactions come straight from Vibrr.`,
+      blurb: `Live from Vibrr Radio: the Splendor-approved songs on Vibrr's station, most played first. ${plays.toLocaleString()} plays so far. Plays and reactions come straight from Vibrr.`,
       head: "Most played on Vibrr Radio", tracks: vt, h: 275,
       meta: x => { const v = VR.byId.get(x.id) || { plays: 0, reacts: 0 }; return `${plural(v.plays, "play")}${v.reacts ? ` · ${plural(v.reacts, "reaction")}` : ""}`; } });
   }
@@ -69,8 +70,8 @@ function radioHome() {
         <div class="leg"><span class="sw" style="background:var(--c2)"></span><b style="font-family:Inter;font-size:14px">Undiscovered</b><span class="r">fewer collects = more room to grow</span><b>${RADIO.weights.under * 100}%</b></div>
         <div class="leg"><span class="sw" style="background:var(--c3)"></span><b style="font-family:Inter;font-size:14px">Complete Passport</b><span class="r">credits, owners, permissions, pay shares, story</span><b>${RADIO.weights.passport * 100}%</b></div>
       </div>
-      <p class="muted small">Max ${RADIO.perArtist} songs per artist per station so nobody dominates. Next: picks that actually listen to the music (sound, craft, originality), community signals from curators with good track records, and every pick logged on chain so anyone can audit it.</p>
-      ${typeof VR !== "undefined" && VR.ok ? `<p class="muted small"><b style="color:var(--text)">Vibrr Radio</b> is Vibrr's own live station, played here: songs their artists opted in on Vibrr, ordered by real plays from Vibrr's feed.</p>` : ""}</div>
+      <p class="muted small">Every station shares its slots fairly between artists so nobody dominates. Only music approved by Splendor is played. Next: picks that actually listen to the music (sound, craft, originality), community signals from curators with good track records, and every pick logged on chain so anyone can audit it.</p>
+      ${typeof VR !== "undefined" && VR.ok ? `<p class="muted small"><b style="color:var(--text)">Vibrr Radio</b> is Vibrr's own live station. Here it plays the Splendor-approved songs from it, ordered by real plays from Vibrr's feed. <a href="https://vibrr.ai/radio" target="_blank" rel="noopener" style="color:var(--accent)">Hear the full station on Vibrr ↗</a></p>` : ""}</div>
     <div class="panel"><h2>For artists</h2>
       <ol class="rules">
         <li><b>Opt in.</b> Submit music you've already minted (later: tick "OK for Splendor Radio" when you mint on Vibrr).</li>
@@ -101,12 +102,12 @@ function radioSubmit() {
   const subs = store.get("radioSubs", []);
   const st = radioStations().filter(s => s.slug === "new-talent" || s.slug.startsWith("genre-"));
   view().innerHTML = `<div class="row-head" style="margin-top:0"><div><div class="eyebrow">Splendor Radio</div><h1 style="margin:0">Submit your music</h1></div><a class="btn ghost sm" href="#/radio">Back to Splendor Radio</a></div>
-    <p class="muted" style="max-width:760px">Free to submit. No pay-to-play, ever. Picks come from the open rules. Your music must already be minted, with your account on the collection or in the Passport's split.</p>
+    <p class="muted" style="max-width:760px">Free to submit. No pay-to-play, ever. Picks come from the open rules. Your music must already be minted and approved by Splendor, with your account on the collection or in the Passport's split.</p>
     ${!m ? `<div class="empty-state"><b>Sign in first</b>So we know which minted music is yours.<div class="actions" style="justify-content:center"><button class="btn" id="rs-sign">Sign in with WebAuth</button></div></div>` : `
     <div class="sim" style="grid-template-columns:1fr 360px">
       <div class="panel"><h2>Your minted music <span class="n">${esc(m)}</span></h2>
         ${mine.length ? `<div class="m-list" style="padding:0;max-height:none">${mine.map(t => `<label class="m-row" style="cursor:pointer"><input type="checkbox" value="${esc(t.id)}"${subs.some(s => s.id === t.id) ? " checked disabled" : ""}><img src="${esc(ipfs(t.img))}" alt="" style="width:44px;height:44px;border-radius:6px;object-fit:cover"><span class="m-name"><b>${esc(t.title)}</b><span class="muted">${esc(t.release)}${subs.some(s => s.id === t.id) ? " · submitted" : ""}</span></span></label>`).join("")}</div>`
-          : `<p class="muted">No minted music found for ${esc(m)}. Mint on Vibrr first, then come back.</p>`}</div>
+          : `<p class="muted">No approved music found for ${esc(m)}. Release it on Vibrr, then <a href="#/for-artists" style="color:var(--accent)">submit it to Splendor</a>.</p>`}</div>
       <div class="panel">
         <label class="field">Best station for it<select id="rs-st">${st.map(s => `<option value="${esc(s.slug)}">${esc(s.name)}</option>`).join("")}</select></label>
         <label class="field">Why should listeners hear it? (optional)<textarea id="rs-pitch" rows="4" maxlength="400" style="background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--text)"></textarea></label>

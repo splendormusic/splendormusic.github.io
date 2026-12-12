@@ -72,3 +72,20 @@ From the desert to the water, Splendor is about reclaiming the soul from false r
 const LINK_NAMES = { website: "Website", spotify: "Spotify", apple: "Apple Music", bandcamp: "Bandcamp", youtube: "YouTube", instagram: "Instagram",
   facebook: "Facebook", x: "X", tiktok: "TikTok", soundcloud: "SoundCloud", telegram: "Telegram", vibrr: "Vibrr" };
 const STREAMING = ["spotify", "apple", "bandcamp", "soundcloud"];   // shown as "Also on"; everything else is "Follow"
+
+/* SPLENDOR-APPROVED MUSIC ONLY (his call, 12 Dec 2026). Minted on Vibrr is not enough to appear here: the artist submits
+   the release (their own work + how it was made: human-made, or AI-assisted production), Lachlan listens, and only then
+   is it added below. Anything not on this list doesn't appear anywhere on Splendor Music (Discover, Artists, Radio,
+   search, Library, Passports). Fully AI-generated songs aren't accepted for now.
+   accounts = every release from that XPR account (Lachlan's own; his test mints stay out via hiddenCollections above).
+   collections = one release at a time, with a note on why it was approved. */
+const SPLENDOR_APPROVED = {
+  accounts: ["splendor", "lachlangrant"],
+  collections: {
+    "1wethepeople": "We The People by Elevated Remedies (@antham): properly distributed, an ISRC on every song. Approved 12 Dec 2026; invited to submit + declare."
+  }
+};
+const isApproved = t => {
+  const c = t.collection || {};
+  return SPLENDOR_APPROVED.accounts.includes(c.author) || Object.prototype.hasOwnProperty.call(SPLENDOR_APPROVED.collections, c.collection_name);
+};

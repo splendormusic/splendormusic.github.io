@@ -1,4 +1,4 @@
-/* Splendor Music: v0.10.0 (12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Splendor Music: v0.11.0 (12 Dec 2026: Splendor-approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Splendor Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -144,6 +144,9 @@ async function load() {
   const hidden = new Set(Object.values(typeof ARTIST_PROFILES !== "undefined" ? ARTIST_PROFILES : {}).flatMap(p => p.hiddenCollections || []));
   Object.keys(localStorage).filter(k => k.startsWith("profile:")).forEach(k => (store.get(k, {})?.hiddenCollections || []).forEach(c => hidden.add(c)));
   all = all.filter(t => !hidden.has(t.collection?.collection_name));
+  // Splendor-approved releases only (his call 12 Dec 2026): minted on Vibrr isn't enough, the artist submits and Lachlan
+  // listens first. The list lives in profiles.js (SPLENDOR_APPROVED). No list loaded = nothing shows (never everything).
+  all = all.filter(t => typeof isApproved === "function" && isApproved(t));
   for (const t of all) {
     const d = t.immutable_data || {};
     if (!d.audio) continue;                              // nothing to play
@@ -598,26 +601,22 @@ function accountMenu() {
 function home() {
   const minted = TRACKS.reduce((n, t) => n + (t.issued || 0), 0);
   const recRels = [...new Set(recentTracks().map(t => t.key))].map(k => relByKey.get(k)).filter(Boolean).slice(0, 6);
-  const most = RELEASES.slice().sort((a, b) => relCollected(b) - relCollected(a)).slice(0, 6);
   const rising = ARTISTS.slice().sort((a, b) => a.collected - b.collected).slice(0, 6);
   const gc = new Map();
-  TRACKS.forEach(t => String(t.d.genre || "").split(/[|,/]/).map(g => g.trim()).filter(g => g && g.length < 24).forEach(g => gc.set(g, (gc.get(g) || 0) + 1)));
+  TRACKS.forEach(t => String(t.d.genre || "").split(/[|,]/).map(g => g.trim()).filter(g => g && g.length < 24).forEach(g => gc.set(g, (gc.get(g) || 0) + 1)));
   const genres = [...gc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
   view().innerHTML = `
     <section class="hero"><div class="eyebrow">Splendor Music</div>
       <h1>Hear it. Own it. Pass it on.</h1>
       <p class="hero-sub">Music you keep, from artists you pay directly.</p>
-      <div class="verified-line"><span>✓</span> Every artist here is ID-verified. No imposters, no fakes.</div>
+      <div class="verified-line"><span>✓</span> Every artist here is ID-verified, and every release is approved by Splendor before it goes up.</div>
       <p>Every song comes with its Music Passport: who made it, who owns it, who gets paid. Artists release on Vibrr, you listen here, and when you share it, everyone who helped earns.</p>
       <div class="stats"><div class="stat"><b>${RELEASES.length}</b><span>releases</span></div><div class="stat"><b>${TRACKS.length}</b><span>songs</span></div><div class="stat"><b>${ARTISTS.length}</b><span>artists</span></div><div class="stat"><b>${minted.toLocaleString()}</b><span>copies collected</span></div></div></section>
     ${recRels.length ? `<div class="row-head"><h2>Jump back in</h2></div><div class="grid">${recRels.map(relCard).join("")}</div>` : ""}
     <div class="row-head"><h2>Latest releases</h2><span class="muted">${plural(RELEASES.length, "release")}</span></div>
     <div class="chips" id="genres"><button class="chip on" data-g="">All</button>${genres.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
     <div class="grid" id="latest">${RELEASES.map(relCard).join("")}</div>
-    <div class="two" style="margin-top:34px">
-      <div><h2>Most collected</h2>${most.map((r, i) => `<a class="rank-row" href="#/release/${enc(r.key)}"><span class="k">${i + 1}</span><img loading="lazy" src="${esc(ipfs(r.img))}" alt=""><span><b>${esc(r.title)}</b><br><span class="muted small">${esc(r.artist)}</span></span><span class="muted small">${plural(relCollected(r), "copy", "copies")}</span></a>`).join("")}</div>
-      <div><h2>Just collected</h2><div id="feed"><span class="muted">Loading…</span></div></div>
-    </div>
+    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Submissions open</h2><div class="muted">Release on Vibrr, then submit it to Splendor. We listen to every release before it goes up.</div></div><span class="btn">How to submit</span></a>
     <div class="row-head"><h2>Artists to discover</h2><a class="muted" href="#/artists">All artists</a></div>
     <div class="grid">${rising.map(artistCard).join("")}</div>
     ${typeof radioStations === "function" ? `<div class="row-head"><h2>Splendor Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
@@ -626,10 +625,11 @@ function home() {
   $$("#genres [data-g]").forEach(b => b.onclick = () => {
     $$("#genres .chip").forEach(c => c.classList.toggle("on", c === b));
     const g = b.dataset.g.toLowerCase();
-    $("#latest").innerHTML = RELEASES.filter(r => !g || r.tracks.some(t => String(t.d.genre || "").toLowerCase().split(/[|,/]/).map(x => x.trim()).includes(g))).map(relCard).join("");
+    $("#latest").innerHTML = RELEASES.filter(r => !g || r.tracks.some(t => String(t.d.genre || "").toLowerCase().split(/[|,]/).map(x => x.trim()).includes(g))).map(relCard).join("");
   });
-  feed($("#feed"));
 }
+// "Just collected" + "Most collected" are off Discover for now (his call 12 Dec 2026): back when more artists are on.
+// feed() is kept for that: render <div id="feed"></div> and call feed($("#feed")).
 async function feed(el) {
   try {
     const d = await getJSON(`${API}/assets?schema_name=${SCHEMA}&sort=minted&order=desc&limit=60`);
@@ -682,7 +682,7 @@ const relDateKnown = r => !!(r.released || profileOf(r.artist).releaseDates?.[r.
 const relYear = r => relDateKnown(r) ? relDateOf(r).slice(0, 4) : `minted ${relDateOf(r).slice(0, 4)}`;
 const relKind = r => r.tracks.length >= 7 ? "Album" : r.tracks.length >= 4 ? "EP" : "Single";
 const follows = () => store.get("follows", []);
-const genresOf = a => new Set(a.releases.flatMap(r => r.tracks).flatMap(t => String(t.d.genre || "").toLowerCase().split(/[|,/]/).map(x => x.trim()).filter(Boolean)));
+const genresOf = a => new Set(a.releases.flatMap(r => r.tracks).flatMap(t => String(t.d.genre || "").toLowerCase().split(/[|,]/).map(x => x.trim()).filter(Boolean)));
 const LINK_ICON = { spotify: "♫", apple: "♪", bandcamp: "◗", youtube: "▶", instagram: "◎", facebook: "f", x: "𝕏", tiktok: "♪", website: "↗", soundcloud: "☁", telegram: "✈", vibrr: "◆" };
 const linkPills = links => links.map(([k, u]) => `<a class="lpill" target="_blank" rel="noopener" href="${esc(u)}"><span>${LINK_ICON[k] || "↗"}</span>${esc((typeof LINK_NAMES !== "undefined" && LINK_NAMES[k]) || k)}</a>`).join("");
 
@@ -1763,8 +1763,8 @@ function forArtists() {
   <div class="row-head"><h2>Getting started</h2></div>
   <div class="steps">
     <div class="step"><span class="k">1</span><b>Release on Vibrr</b><p>Put your music out on <a href="https://vibrr.ai" target="_blank" rel="noopener" style="color:var(--accent)">Vibrr</a> with its Music Passport: credits, owners and who gets paid.</p></div>
-    <div class="step"><span class="k">2</span><b>Sign in here</b><p>Use the same account. Your page appears automatically.</p></div>
-    <div class="step"><span class="k">3</span><b>Make it yours</b><p>Tap Edit artist page: photos, bio, videos, links, lyrics.</p></div>
+    <div class="step"><span class="k">2</span><b>Submit it to Splendor</b><p>Message <a href="https://x.com/LachlanGrant90" target="_blank" rel="noopener" style="color:var(--accent)">@LachlanGrant90 on X</a> with your release link. Tell us it's your own work and how it was made: human-made, or AI-assisted production (AI helped with sounds, mixing or artwork). Fully AI-generated songs aren't on Splendor for now.</p></div>
+    <div class="step"><span class="k">3</span><b>We listen first</b><p>Every release is heard before it goes up. Once it's approved your page appears: sign in with the same account and tap Edit artist page for photos, bio, videos, links and lyrics.</p></div>
     <div class="step"><span class="k">4</span><b>Share your link</b><p>Put your Splendor Music page in your Instagram and Spotify bio so fans can find you here.</p></div>
   </div>
   <p class="muted small" style="margin-top:22px">Your privacy: your page shows your artist name, not your wallet. The technical details are tucked away for anyone who wants to check them.</p>
