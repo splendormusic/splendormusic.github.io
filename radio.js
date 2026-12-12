@@ -36,8 +36,8 @@ function radioStations() {
   if (subs.length) st.push({ slug: "submitted", name: "Submitted", blurb: "Music artists submitted for Splendor Radio.", tracks: subs, h: 40 });
   st.push({ slug: "favourites", name: "Collectors' Favourites", blurb: "What collectors hold the most.", tracks: spread(TRACKS.slice().sort((a, b) => b.issued - a.issued), 2, 25), h: 140 });
   // Vibrr Radio, live: the songs artists opted in on Vibrr, most played first (plays + reactions straight from Vibrr's feed)
-  if (typeof VR !== "undefined" && VR.ok) {
-    const vt = [...VR.byId.keys()].map(id => byId.get(id)).filter(Boolean).sort((a, b) => VR.byId.get(b.id).plays - VR.byId.get(a.id).plays);
+  const vt = typeof VR !== "undefined" && VR.ok ? [...VR.byId.keys()].map(id => byId.get(id)).filter(Boolean).sort((a, b) => VR.byId.get(b.id).plays - VR.byId.get(a.id).plays) : [];
+  if (vt.length >= 3) {                     // a station needs a few songs: until then, Vibrr Radio is a link out
     const plays = vt.reduce((n, x) => n + (VR.byId.get(x.id)?.plays || 0), 0);
     st.unshift({ slug: "vibrr-radio", name: "Vibrr Radio", chip: "VIBRR RADIO · LIVE", ctx: "Vibrr Radio · live", eyebrow: "Live from Vibrr Radio",
       blurb: `Live from Vibrr Radio: the Splendor-approved songs on Vibrr's station, most played first. ${plays.toLocaleString()} plays so far. Plays and reactions come straight from Vibrr.`,
@@ -71,7 +71,7 @@ function radioHome() {
         <div class="leg"><span class="sw" style="background:var(--c3)"></span><b style="font-family:Inter;font-size:14px">Complete Passport</b><span class="r">credits, owners, permissions, pay shares, story</span><b>${RADIO.weights.passport * 100}%</b></div>
       </div>
       <p class="muted small">Every station shares its slots fairly between artists so nobody dominates. Only music approved by Splendor is played. Next: picks that actually listen to the music (sound, craft, originality), community signals from curators with good track records, and every pick logged on chain so anyone can audit it.</p>
-      ${typeof VR !== "undefined" && VR.ok ? `<p class="muted small"><b style="color:var(--text)">Vibrr Radio</b> is Vibrr's own live station. Here it plays the Splendor-approved songs from it, ordered by real plays from Vibrr's feed. <a href="https://vibrr.ai/radio" target="_blank" rel="noopener" style="color:var(--accent)">Hear the full station on Vibrr ↗</a></p>` : ""}</div>
+      <p class="muted small"><b style="color:var(--text)">Vibrr Radio</b> is Vibrr's own live station.${st.some(x => x.slug === "vibrr-radio") ? " Here it plays the Splendor-approved songs from it, ordered by real plays from Vibrr's feed." : ""} <a href="https://vibrr.ai/radio" target="_blank" rel="noopener" style="color:var(--accent)">Hear the full station on Vibrr ↗</a></p></div>
     <div class="panel"><h2>For artists</h2>
       <ol class="rules">
         <li><b>Opt in.</b> Submit music you've already minted (later: tick "OK for Splendor Radio" when you mint on Vibrr).</li>

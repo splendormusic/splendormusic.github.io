@@ -1,4 +1,4 @@
-/* Splendor Music: v0.11.0 (12 Dec 2026: Splendor-approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Splendor Music: v0.12.0 (12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Splendor-approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Splendor Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -128,6 +128,7 @@ async function loadVibrrRadio() {
 }
 async function load() {
   const vr = loadVibrrRadio();                       // in parallel with the chain catalogue
+  const spl = typeof loadCuration === "function" ? loadCuration().catch(() => {}) : Promise.resolve();   // declarations + approvals (splendor.js)
   let page = 1, all = [];
   while (page < 20) {
     const d = await getJSON(`${API}/templates?schema_name=${SCHEMA}&limit=100&page=${page}&order=asc&sort=created`);
@@ -144,8 +145,10 @@ async function load() {
   const hidden = new Set(Object.values(typeof ARTIST_PROFILES !== "undefined" ? ARTIST_PROFILES : {}).flatMap(p => p.hiddenCollections || []));
   Object.keys(localStorage).filter(k => k.startsWith("profile:")).forEach(k => (store.get(k, {})?.hiddenCollections || []).forEach(c => hidden.add(c)));
   all = all.filter(t => !hidden.has(t.collection?.collection_name));
-  // Splendor-approved releases only (his call 12 Dec 2026): minted on Vibrr isn't enough, the artist submits and Lachlan
-  // listens first. The list lives in profiles.js (SPLENDOR_APPROVED). No list loaded = nothing shows (never everything).
+  // Splendor-approved releases only (his calls 12 Dec 2026): the artist signs a declaration on chain, Lachlan listens and
+  // approves on chain (splendor.js). Curation not loaded = nothing shows (never everything).
+  if (typeof SPL !== "undefined") SPL.pool = all.slice();      // every verified release, for Submit + Review
+  await spl;
   all = all.filter(t => typeof isApproved === "function" && isApproved(t));
   for (const t of all) {
     const d = t.immutable_data || {};
@@ -516,7 +519,7 @@ const artistCard = a => `<a class="card artist-card" href="#/artist/${enc(a.name
 function trackRow(t, i, o = {}) {
   return `<div class="trk${P.cur()?.id === t.id ? " playing" : ""}" data-id="${esc(t.id)}"${o.drag ? ` draggable="true" data-idx="${i}"` : ""}>
     <span class="n"><span class="num">${i + 1}</span><button class="rowplay" data-play="${i}" title="Play">&#9654;</button></span>
-    <span class="ti">${o.thumb ? `<img class="th" loading="lazy" src="${esc(art(t))}" alt="">` : ""}<span><button class="tt" data-play="${i}">${esc(t.title)}${lyricsOf(t).lyrics ? `<span class="lyr-badge" title="Lyrics">LYRICS</span>` : ""}</button>${o.artist ? `<a class="sub" href="#/artist/${enc(t.artist)}">${esc(t.artist)}</a>` : ""}</span></span>
+    <span class="ti">${o.thumb ? `<img class="th" loading="lazy" src="${esc(art(t))}" alt="">` : ""}<span><button class="tt" data-play="${i}">${esc(t.title)}${lyricsOf(t).lyrics ? `<span class="lyr-badge" title="Lyrics">LYRICS</span>` : ""}${typeof madeBadge === "function" ? madeBadge(t) : ""}</button>${o.artist ? `<a class="sub" href="#/artist/${enc(t.artist)}">${esc(t.artist)}</a>` : ""}</span></span>
     ${o.release ? `<a class="rel muted" href="#/release/${enc(t.key)}">${esc(t.release)}</a>` : `<span class="rel muted mono">${o.meta ? esc(o.meta(t)) : ""}</span>`}
     <span class="acts">${o.extra || ""}
       ${OWN.has(t.id) ? `<button class="ic off${OFF.has(t.id) ? " on" : ""}" data-offline="${esc(t.id)}" title="${OFF.has(t.id) ? "Saved offline (click to remove)" : "You own this: save offline"}">⤓</button>` : ""}
@@ -581,6 +584,7 @@ function accountMenu() {
         <div style="display:flex;gap:8px;margin-top:10px"><input id="me-in" placeholder="e.g. splendor" value="${esc(cur)}" maxlength="12" autocomplete="off" spellcheck="false"><button class="btn ghost" id="me-save">View</button></div>
         <div class="err" id="me-err"></div></details>
     </div>
+    ${cur ? `<div class="m-body" style="padding-top:0"><a class="btn ghost" style="justify-content:center;width:100%" href="#/submit" data-mclose>Submit your music</a>${cur === "splendor" ? `<a class="btn ghost" style="justify-content:center;width:100%;margin-top:8px" href="#/review" data-mclose>Review submissions</a>` : ""}</div>` : ""}
     <div class="m-foot">${cur ? `<a class="btn ghost" href="#/u/${enc(cur)}" data-mclose>Open My Corner</a><button class="btn ghost" id="me-out">Sign out</button>` : ""}<button class="btn ghost" data-mclose>Close</button></div>`);
   const inp = $("#me-in", m);
   const save = () => {
@@ -609,14 +613,14 @@ function home() {
     <section class="hero"><div class="eyebrow">Splendor Music</div>
       <h1>Hear it. Own it. Pass it on.</h1>
       <p class="hero-sub">Music you keep, from artists you pay directly.</p>
-      <div class="verified-line"><span>✓</span> Every artist here is ID-verified, and every release is approved by Splendor before it goes up.</div>
+      <div class="verified-line"><span>✓</span> Every artist here is ID-verified, every release is approved before it goes up, and every song shows how it was made.</div>
       <p>Every song comes with its Music Passport: who made it, who owns it, who gets paid. Artists release on Vibrr, you listen here, and when you share it, everyone who helped earns.</p>
-      <div class="stats"><div class="stat"><b>${RELEASES.length}</b><span>releases</span></div><div class="stat"><b>${TRACKS.length}</b><span>songs</span></div><div class="stat"><b>${ARTISTS.length}</b><span>artists</span></div><div class="stat"><b>${minted.toLocaleString()}</b><span>copies collected</span></div></div></section>
+      <div class="stats"><div class="stat"><b>${RELEASES.length}</b><span>${RELEASES.length === 1 ? "release" : "releases"}</span></div><div class="stat"><b>${TRACKS.length}</b><span>${TRACKS.length === 1 ? "song" : "songs"}</span></div><div class="stat"><b>${ARTISTS.length}</b><span>${ARTISTS.length === 1 ? "artist" : "artists"}</span></div><div class="stat"><b>${minted.toLocaleString()}</b><span>copies collected</span></div></div></section>
     ${recRels.length ? `<div class="row-head"><h2>Jump back in</h2></div><div class="grid">${recRels.map(relCard).join("")}</div>` : ""}
     <div class="row-head"><h2>Latest releases</h2><span class="muted">${plural(RELEASES.length, "release")}</span></div>
     <div class="chips" id="genres"><button class="chip on" data-g="">All</button>${genres.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
     <div class="grid" id="latest">${RELEASES.map(relCard).join("")}</div>
-    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Submissions open</h2><div class="muted">Release on Vibrr, then submit it to Splendor. We listen to every release before it goes up.</div></div><span class="btn">How to submit</span></a>
+    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Come join me on chain</h2><div class="muted">I'm Lachlan, the first artist on Splendor Music. Release on Vibrr, sign how your music was made, and I'll listen to every release.</div></div><span class="btn">Bring your music</span></a>
     <div class="row-head"><h2>Artists to discover</h2><a class="muted" href="#/artists">All artists</a></div>
     <div class="grid">${rising.map(artistCard).join("")}</div>
     ${typeof radioStations === "function" ? `<div class="row-head"><h2>Splendor Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
@@ -715,7 +719,7 @@ function artist(name) {
       <div class="ah-txt"><div class="eyebrow">Artist${p.bio ? " · page by the artist" : ""}</div>
         <h1 class="ah-name">${esc(a.name)}</h1>
         ${p.tagline || p.location ? `<div class="ah-tag">${esc([p.tagline, p.location].filter(Boolean).join(" · "))}</div>` : ""}
-        <div class="ah-stats"><span><b>${songCount(a)}</b> songs</span><span><b>${a.releases.length}</b> releases</span><span><b>${a.collected.toLocaleString()}</b> collected</span>${vrPlays ? `<span><b>${vrPlays.toLocaleString()}</b> Vibrr Radio plays</span>` : ""}</div></div></div>
+        <div class="ah-stats"><span><b>${songCount(a)}</b> ${songCount(a) === 1 ? "song" : "songs"}</span><span><b>${a.releases.length}</b> ${a.releases.length === 1 ? "release" : "releases"}</span><span><b>${a.collected.toLocaleString()}</b> collected</span>${vrPlays ? `<span><b>${vrPlays.toLocaleString()}</b> Vibrr Radio plays</span>` : ""}</div></div></div>
   </section>
   <div class="actions ah-actions"><button class="btn big" id="play-artist">&#9654; Play</button><button class="btn ghost" id="shuf-artist">&#8644; Shuffle</button>
     <button class="btn ghost${fol ? " on" : ""}" id="follow">${fol ? "✓ Following" : "+ Follow"}</button><button class="btn ghost" id="share-artist">Share</button>
@@ -946,7 +950,7 @@ async function release(key) {
       <div class="eyebrow">Release</div><h1>${esc(r.title)}</h1>
       <div style="margin-bottom:12px"><a href="#/artist/${enc(r.artist)}"><b>${esc(r.artist)}</b></a> <span class="muted">${r.released ? `· released ${esc(relDate(r.released))} ` : ""}· ${plural(r.tracks.length, "song")} · ${relCollected(r).toLocaleString()} collected</span></div>
       <div>${[d.genre, d.mood, d.language].filter(Boolean).map(x => `<span class="pill">${esc(String(x).replace(/\|/g, " · "))}</span>`).join("")}
-        <span class="pill hot">${edition(t0)}</span>${price ? `<span class="pill">${price}</span>` : ""}${d.explicit === true || d.explicit === 1 || d.explicit === "true" ? `<span class="pill">Explicit</span>` : ""}</div>
+        ${typeof releaseMadePill === "function" ? releaseMadePill(r) : ""}<span class="pill hot">${edition(t0)}</span>${price ? `<span class="pill">${price}</span>` : ""}${d.explicit === true || d.explicit === 1 || d.explicit === "true" ? `<span class="pill">Explicit</span>` : ""}</div>
       <div class="actions">
         <button class="btn big" id="play-rel">&#9654; Play</button>
         <button class="btn ghost" id="shuf-rel">&#8644; Shuffle</button>
@@ -1056,6 +1060,7 @@ async function passportPage(id) {
       <div class="pass-fields">
         <div class="pf"><div class="k">℗ Recording owner</div><div class="v big">${esc(pl.who || "Not declared")}</div></div>
         <div class="pf"><div class="k">© Song owner</div><div class="v big">${esc(cl.who || "Not declared")}</div></div>
+        ${typeof madePf === "function" ? madePf(t) : ""}
         <div class="pf"><div class="k">Edition</div><div class="v">${edition(t)}</div></div>
         <div class="pf"><div class="k">Collected</div><div class="v" id="pf-live">${plural(t.issued, "copy", "copies")}</div></div>
         <div class="pf"><div class="k">Added</div><div class="v">${date(t.created)}</div></div>
@@ -1084,6 +1089,7 @@ async function passportPage(id) {
       ${credits.length ? `<div class="credits">${credits.map(c => `<div class="role">${esc(c.role || "Credit")}</div><div class="who">${esc(c.who)}</div>`).join("")}</div>` : `<p class="muted">No credits listed yet.</p>`}
       ${isArtistOwner(artistOf(t)) ? `<button class="btn ghost sm" style="margin-top:12px" data-editlyrics="${esc(t.id)}">✎ ${credits.length ? "Edit" : "Add"} credits</button>` : ""}
     </div>
+    ${typeof madePanel === "function" ? madePanel(t) : ""}
     ${(() => { const L = lyricsOf(t), own = isArtistOwner(artistOf(t)), about = L.story || String(d.about || "").trim();
       return `${about ? `<div class="panel wide"><h2>About this song</h2><div class="about" style="margin:0">${esc(about)}</div></div>` : ""}
       <div class="panel wide lyrics-panel" id="lyrics"><h2>Lyrics</h2>${L.lyrics ? `<div class="lyrics">${esc(L.lyrics)}</div>` : `<p class="muted" style="margin:0">No lyrics yet. When ${esc(t.artist)} adds them, they show here and in Now Playing.</p>`}
@@ -1103,6 +1109,7 @@ async function passportPage(id) {
   </section>`;
   if (d.backimg) { let back = false; $("#flip").onclick = () => { back = !back; $("#pass-img").src = ipfs(back ? d.backimg : t.img); }; }
   $("#share-pass").onclick = () => shareModal(`${t.title} by ${t.artist}: Music Passport`, location.href);
+  if (typeof fillMatch === "function") fillMatch(t);
   // other mints of the same recording (same ISRC), e.g. a test mint in another collection
   const isrc = String(d.isrc || "").trim().toUpperCase();
   const twins = isrc ? [...byId.values()].filter(x => x !== t && String(x.d.isrc || "").trim().toUpperCase() === isrc) : [];
@@ -1727,6 +1734,7 @@ VIEWS.trust = async () => {
     <div class="panel"><h2>Check it yourself</h2>
       ${row("The WebAuth window tells the truth", "Before you approve, WebAuth shows the app name, the amount, who receives it (vibrrsplit, Vibrr's split contract) and the memo: mint,&lt;song&gt; for a song, with ,via:&lt;curator&gt; added when someone's link brought you, or album,&lt;number&gt; for a whole album. Nothing moves until you approve.")}
       ${row("Every collect is public", pr ? `Like this one: on ${date(pr.time)} @${esc(pr.buyer)} collected Pristine for ${num(pr.paid.n)} ${esc(pr.paid.sym)} and the split paid out in the same transaction. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/transaction/${enc(pr.trx)}">Look it up ↗</a>` : "Every payout is listed on the song's Music Passport with a link to the transaction.")}
+      ${row("Every release is declared and approved on chain", `Artists sign how their music was made from their own wallet, and every approval is a public transaction from @splendor. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/account/splendor">Check them ↗</a>`)}
       ${row("Your music is yours on chain", "Each copy you collect is an NFT in your own XPR account. It shows on Vibrr, explorers and any XPR app, not just here.")}
       ${row("No passwords, no servers holding your data", "There's no Splendor Music account to hack. Your playlists and offline songs live on your device; what you own is read from the chain.")}
       ${row("Open code (at launch)", "The whole app will be public on GitHub and the website is built straight from it, so anyone can read every line.")}</div>
@@ -1746,28 +1754,30 @@ VIEWS.trust = async () => {
 /* ---------- For artists: why bring your music here (plain words, no jargon) ---------- */
 function forArtists() {
   const card = (i, h, p) => `<div class="fa-card"><span class="fa-i">${i}</span><b>${h}</b><p>${p}</p></div>`;
+  const lgs = "Lachlan Grant Splendor", prof = typeof profileOf === "function" ? profileOf(lgs) : {};
   view().innerHTML = `
-  <section class="hero fa-hero"><div class="eyebrow">For artists</div><h1>Your music. Your page. Yours to keep.</h1>
-    <p class="hero-sub">No website builder to pay for. No monthly fee. Nobody can lock you out of your own work.</p>
-    <p>Splendor Music gives every artist a home page and a store in one place, and you get paid the moment a fan collects.</p></section>
+  <section class="hero fa-hero"><div class="eyebrow">For artists</div><h1>Come join me on chain.</h1>
+    <p class="hero-sub">I'm Lachlan Grant Splendor, an independent folk-rock artist from Bargara, Queensland, and the first artist on Splendor Music.</p>
+    <p>My album is here, and the same songs, names and ISRC codes are on Spotify, Apple Music and everywhere else. Look me up and you'll see the match. That's the standard for every release here: real artists, real music, labelled honestly. Bring yours on chain and let's build this together.</p>
+    <div class="actions"><a class="btn big" href="#/submit">Submit your music</a><a class="btn ghost" href="#/artist/${enc(lgs)}">${prof.avatar ? `<img src="${esc(imgUrl(prof.avatar))}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:-6px">` : ""}Hear my music</a></div></section>
   <div class="fa-grid">
     ${card("♫", "A page that's really yours", "Your photos, bio, videos, links and every release in one place. Change it whenever you like, free, forever.")}
     ${card("$", "Paid straight away", "When a fan collects a song, you're paid in that moment, and your collaborators get their share automatically.")}
+    ${card("✓", "Labelled honestly", "Every song shows how it was made: human-made, or AI-assisted and where AI helped. You sign it yourself, on chain. Fully AI-generated songs aren't on Splendor.")}
+    ${card("≡", "The match, for everyone to see", "Your ISRC codes are checked against the public streaming record, so listeners can see it's the same music you have on Spotify and Apple Music.")}
     ${card("✎", "Your lyrics, your words", "Add your lyrics and the story behind each song yourself. Nobody charges you to show your own words next to your own music.")}
-    ${card("✋", "Fans tell you what's next", "Fans can ask for the releases they want here, so you know what to bring over first.")}
     ${card("★", "Found by good taste, not ads", "Curators, weekly briefs and radio that nobody can pay their way onto.")}
     ${card("◎", "Merch and tickets, coming", "Sell merch and gig tickets as collectables from the same page. Fans keep them, you keep the relationship.")}
-    ${card("✓", "Protected by its Passport", "Every song carries a record of who made it and who owns it, tied to a verified identity. Copies and fakes have nowhere to hide.")}
-    ${card("⇄", "Coming from Bandcamp?", "We'll help you bring your music over, with its credits and owners in its Passport from day one.")}
+    ${card("⇄", "Coming from Bandcamp?", "I'll help you bring your music over, with its credits and owners in its Passport from day one.")}
   </div>
-  <div class="row-head"><h2>Getting started</h2></div>
+  <div class="row-head"><h2>How to join</h2></div>
   <div class="steps">
-    <div class="step"><span class="k">1</span><b>Release on Vibrr</b><p>Put your music out on <a href="https://vibrr.ai" target="_blank" rel="noopener" style="color:var(--accent)">Vibrr</a> with its Music Passport: credits, owners and who gets paid.</p></div>
-    <div class="step"><span class="k">2</span><b>Submit it to Splendor</b><p>Message <a href="https://x.com/LachlanGrant90" target="_blank" rel="noopener" style="color:var(--accent)">@LachlanGrant90 on X</a> with your release link. Tell us it's your own work and how it was made: human-made, or AI-assisted production (AI helped with sounds, mixing or artwork). Fully AI-generated songs aren't on Splendor for now.</p></div>
-    <div class="step"><span class="k">3</span><b>We listen first</b><p>Every release is heard before it goes up. Once it's approved your page appears: sign in with the same account and tap Edit artist page for photos, bio, videos, links and lyrics.</p></div>
-    <div class="step"><span class="k">4</span><b>Share your link</b><p>Put your Splendor Music page in your Instagram and Spotify bio so fans can find you here.</p></div>
+    <div class="step"><span class="k">1</span><b>Release on Vibrr</b><p>Put your music out on <a href="https://vibrr.ai" target="_blank" rel="noopener" style="color:var(--accent)">Vibrr</a> with its Music Passport: credits, owners, who gets paid, and your ISRC codes if it's already out on streaming.</p></div>
+    <div class="step"><span class="k">2</span><b>Sign your declaration</b><p>Sign in here with the same account and open <a href="#/submit" style="color:var(--accent)">Submit your music</a>. Say it's your own work and how it was made. You sign it from your own wallet, so it's on the record for good (0.0001 XPR, a fraction of a cent).</p></div>
+    <div class="step"><span class="k">3</span><b>I listen</b><p>I listen to every release. When it's approved, a “Splendor approved” note lands in your wallet and your page goes live.</p></div>
+    <div class="step"><span class="k">4</span><b>Make it yours</b><p>Tap Edit artist page for photos, bio, videos, links and lyrics, then put your Splendor Music link in your bios.</p></div>
   </div>
-  <p class="muted small" style="margin-top:22px">Your privacy: your page shows your artist name, not your wallet. The technical details are tucked away for anyone who wants to check them.</p>
+  <p class="muted small" style="margin-top:22px">Your privacy: your page shows your artist name, not your wallet. Questions? Message me on <a href="https://x.com/LachlanGrant90" target="_blank" rel="noopener" style="color:var(--accent)">X @LachlanGrant90</a>.</p>
   <div class="foot">Splendor Music · concept and product design by Lachlan Grant Splendor</div>`;
 }
 
@@ -1860,6 +1870,8 @@ function route(keep) {
     case "economy": playlistsPage("economy"); break;                       // old links still land in the right place
     case "search": search(rest); break;
     case "for-artists": forArtists(); break;
+    case "submit": submitPage(); break;
+    case "review": reviewPage(); break;
     default: if (VIEWS[p0]) VIEWS[p0](parts, rest); else notFound();
   }
   if (keep) window.scrollTo(0, sy);

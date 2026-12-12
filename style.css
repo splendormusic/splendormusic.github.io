@@ -842,3 +842,30 @@ details.tech-d{margin-top:16px}details.tech-d > summary{font-size:14px;color:var
 .album-save s{opacity:.7}
 .note.ok-note{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 #c-plan{display:flex;flex-direction:column;gap:10px}
+
+/* ---------- v0.12.0: how it was made, the match, Submit + Review (12 Dec 2026) ---------- */
+.made-badge{display:inline-block;margin-left:8px;padding:1px 5px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:.08em;vertical-align:2px;border:1px solid}
+.made-badge.human{color:var(--ok);border-color:rgba(94,234,212,.4)}
+.made-badge.assisted{color:var(--warn);border-color:rgba(251,191,36,.45)}
+.pill.warn{border-color:rgba(251,191,36,.45);color:var(--warn)}
+.made-panel .made-big{font-family:Inter,system-ui,sans-serif;font-size:22px;font-weight:800}
+.made-big.human{color:var(--ok)} .made-big.assisted{color:var(--warn)}
+.match{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.match-ok{color:var(--ok);font-weight:700;font-size:14px} .match-warn{color:var(--warn);font-weight:700;font-size:14px}
+.steps.three{grid-template-columns:repeat(3,1fr)}
+.sub-list{display:grid;gap:12px}
+.sub-card{display:grid;grid-template-columns:72px 1fr auto;gap:16px;align-items:center;padding:14px 16px}
+.sub-card img{width:72px;height:72px;border-radius:10px;object-fit:cover}
+.sub-acts{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.decl .m-row{align-items:flex-start;cursor:pointer}
+.decl .m-row input{margin-top:3px;flex:none}
+.decl .m-row.tight{padding:4px 12px}
+.decl .d-sub{margin:4px 0 6px 34px;padding:10px 0 4px;border-left:2px solid var(--line2);padding-left:12px}
+pre.memo{white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height:1.45;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin:6px 0 8px;color:var(--muted)}
+.rv-card{margin-bottom:16px}
+.rv-top{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.rv-top img{width:64px;height:64px;border-radius:10px;object-fit:cover}
+.rv-match{margin:12px 0}
+.rv-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rv-note{flex:1;min-width:180px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;color:var(--text)}
+@media (max-width:720px){.steps.three{grid-template-columns:1fr}.sub-card{grid-template-columns:56px 1fr}.sub-card img{width:56px;height:56px}.sub-acts{grid-column:1/-1;flex-direction:row}}
