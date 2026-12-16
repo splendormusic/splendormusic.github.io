@@ -573,7 +573,7 @@ function saveTo(tracks, label) {
 function renderMe() {
   const b = $("#me-btn"), m = me(), v = typeof verified === "function" && verified();
   b.className = "me-chip" + (m ? "" : " empty");
-  b.innerHTML = m ? `${av(m)}<span>${esc(m)}</span>${v ? `<span class="tick" title="Signed in with WebAuth">✓</span>` : ""}` : "Sign in";
+  b.innerHTML = m ? `${av(m)}<span class="nm">${esc(m)}</span>${v ? `<span class="tick" title="Signed in with WebAuth">✓</span>` : ""}` : "Sign in";
   hydrate(b);
 }
 function accountMenu() {
@@ -1945,7 +1945,7 @@ function route(keep) {
   $("#install-btn").onclick = () => getApp();
   if (EMBED) {   // embedded player on someone else's website
     document.body.classList.add("embed");
-    document.body.insertAdjacentHTML("beforeend", `<a class="embed-brand" target="_blank" rel="noopener" href="${esc(location.pathname + location.hash)}"><img class="s-mark" src="icons/s-mark.png" alt=""><b>Grant</b>&nbsp;Music ↗</a>`);
+    document.body.insertAdjacentHTML("beforeend", `<a class="embed-brand" target="_blank" rel="noopener" href="${esc(location.pathname + location.hash)}"><img class="s-mark" src="icons/grant-g.svg" alt=""><b>Grant Music</b> ↗</a>`);
   }
   try { await load(); } catch (e) { view().innerHTML = `<p class="muted">Couldn't read the XPR Network right now (${esc(e.message)}). Try again in a minute.</p>`; return; }
   CHAIN.ready = loadLedger();

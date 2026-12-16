@@ -405,7 +405,7 @@ body.embed .plmeta h1{font-size:26px}
 
 /* Splendor Music brand: Pisces S (by Joey Klarenbeek) + classical caps wordmark */
 .brand{gap:10px}
-.s-mark{height:30px;width:auto;display:block;filter:drop-shadow(0 0 10px rgba(123,136,255,.45))}
+.s-mark{height:30px;width:auto;display:block}   /* the Grant G: a fish curled into a spinning record, its eye the spindle hole (drawn from scratch 16 Dec 2026). The Splendor S stays on the record, hero and loading screen */
 .wordmark{font-family:Cinzel,"Space Grotesk",serif;font-weight:700;font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:#e9ecff}
 .wordmark small{font-size:11px;letter-spacing:.32em;color:var(--accent);font-weight:500;margin-left:4px}
 .embed-brand .s-mark{height:18px}
@@ -509,7 +509,7 @@ main{position:relative}
   background:radial-gradient(900px 380px at 0% 0%,rgba(64,72,152,.55),transparent 60%),radial-gradient(700px 300px at 100% 100%,rgba(123,136,255,.14),transparent 60%),linear-gradient(140deg,#0e1024,#09090d 65%)}
 .hero h1{font-size:46px;max-width:960px}
 .manifesto h1{font-size:60px}
-.hero::before,.manifesto::before{content:"";position:absolute;right:-40px;top:-30px;width:300px;height:420px;background:url("icons/s-mark.png") center/contain no-repeat;opacity:.06;transform:rotate(8deg);pointer-events:none}
+.hero::before,.manifesto::before{content:"";position:absolute;right:-40px;top:-30px;width:300px;height:420px;background:url("icons/grant-g.svg") center/contain no-repeat;opacity:.06;transform:rotate(8deg);pointer-events:none}
 .plhead{border:0;background:none;padding:22px 0 6px;gap:32px}
 .plhead .mosaic.xl,.plhead > img{box-shadow:0 30px 70px rgba(0,0,0,.55)}
 .plmeta h1{font-size:52px}
@@ -662,10 +662,10 @@ body.np-open{overflow:hidden}
 .hero::before{background-image:url("img/pisces-white.png");width:380px;height:390px;right:10px;top:50%;transform:translateY(-50%);opacity:.1}
 .manifesto::before{background-image:url("img/pisces-white.png");width:360px;height:370px;right:10px;top:50%;transform:translateY(-50%);opacity:.08}
 .foot::before{content:"";display:block;width:120px;height:124px;margin:0 auto 14px;background:url("img/pisces-white.png") center/contain no-repeat;opacity:.55}
-.p-open{background:#15151a url("icons/s-mark.png") center/30% no-repeat}
-.slot{background:url("icons/s-mark.png") center/26% no-repeat,linear-gradient(150deg,rgba(64,72,152,.18),rgba(255,255,255,.015))}
+.p-open{background:#15151a url("icons/grant-g.svg") center/30% no-repeat}
+.slot{background:url("icons/grant-g.svg") center/26% no-repeat,linear-gradient(150deg,rgba(64,72,152,.18),rgba(255,255,255,.015))}
 .slot b{position:relative;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-.mosaic.empty{background:url("icons/s-mark.png") center/30% no-repeat,linear-gradient(135deg,#141a45,#0e0e11)}
+.mosaic.empty{background:url("icons/grant-g.svg") center/30% no-repeat,linear-gradient(135deg,#141a45,#0e0e11)}
 /* artist page (Spotify / Apple Music style, plus what they can't do) */
 .artist-hero{position:relative;margin:-28px -28px 0;min-height:380px;display:flex;align-items:flex-end;padding:0 40px 34px;overflow:hidden;border-radius:0 0 26px 26px}
 .artist-hero::before{content:"";position:absolute;inset:0;background:var(--ab) center 30%/cover no-repeat;filter:blur(40px) saturate(1.3) brightness(.6);transform:scale(1.2)}
@@ -898,3 +898,11 @@ pre.memo{white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height
 .si-line.clear b{color:var(--ok)} .si-line.flag b{color:var(--warn)}
 .rv-reps{margin:10px 0;padding:10px 14px;border-radius:10px;border:1px solid rgba(251,113,133,.35);background:rgba(251,113,133,.05)}
 .report-btn{font-size:12px}
+
+/* header name (16 Dec 2026, his note: no grey box round the logo, fresh white on black): one line, one size, pure white */
+.top .brand{gap:13px}
+.top .s-mark{height:44px;width:44px}
+.top .wordmark{font-size:22px;letter-spacing:.15em;word-spacing:-.18em;color:#fff}
+.embed-brand b{color:#fff}
+@media (max-width:820px){.top .brand{gap:10px}.top .s-mark{height:36px;width:36px}.top .wordmark{font-size:17px;letter-spacing:.12em}}
+@media (max-width:560px){.top .back-btn .lbl{display:none}.top .back-btn{padding:0 11px 0 9px}.top #me-btn{margin-left:auto}.top .me-chip:not(.empty) .nm{display:none}}
