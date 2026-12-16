@@ -1,4 +1,4 @@
-/* Grant Music: v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.15.0 (17 Dec 2026: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -28,13 +28,13 @@ async function loadKyc(accounts) {
 const STABLE = new Set(["XUSDC", "XUSDT", "USDC", "USDT", "XUSD", "XMD"]), USD = {};
 function money(n, sym) {
   n = +n || 0; sym = String(sym || "").toUpperCase();
-  const usd = v => "US$" + (v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(2).replace(/\.00$/, ""));
+  const usd = v => "US$" + (v >= 100 ? Math.round(v).toLocaleString() : v > 0 && v < 0.1 ? v.toFixed(4).replace(/(\.\d\d\d*?)0+$/, "$1") : v.toFixed(2).replace(/\.00$/, ""));   // small shares (a fee, a curator's part) keep their real size
   if (STABLE.has(sym)) return usd(n);
   if (USD[sym]) return "≈ " + usd(n * USD[sym]);
   return `${num(n)} ${sym}`;
 }
 fetch("https://proton.alcor.exchange/api/v2/tokens/xpr-eosio.token").then(r => r.json()).then(d => { if (+d.usd_price > 0) USD.XPR = +d.usd_price; }).catch(() => {});         // template id -> { plays, reacts, album, listen, track, released, asset }
-const PIPE = { artist: 80, hops: 5 };              // economy page example (live on Vibrr since 12 Dec 2026: one curator per collect, share set by the artist)
+const PIPE = { artist: 80 };                       // economy page example: the artist keeps 80%, the other 20% goes to the playlist maker + the person who shared the link, half each (his call, 16 Dec 2026)
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
 const VIEWS = {};                                  // extra pages registered by radio.js / wallet.js
 const OWN = new Set(), OFF = new Set();            // templates you own / songs saved on this device (filled by wallet.js)
@@ -252,8 +252,8 @@ async function loadLedger() {
     }
     for (const g of trx.values()) {
       const pay = g.ins.find(x => /^(mint|album),\d+/.test(x.memo)); if (!pay) continue;
-      const [kind, id] = pay.memo.split(","), via = (pay.memo.match(/,via:([a-z1-5.]{1,12})$/) || [])[1] || "";
-      const add = (tid, rec) => { if (!CHAIN.collects.has(tid)) CHAIN.collects.set(tid, []); CHAIN.collects.get(tid).push({ trx: g.trx, time: g.time, buyer: pay.acc, via, ...rec }); };
+      const { kind, id, via, ref } = readMemo(pay.memo);
+      const add = (tid, rec) => { if (!CHAIN.collects.has(tid)) CHAIN.collects.set(tid, []); CHAIN.collects.get(tid).push({ trx: g.trx, time: g.time, buyer: pay.acc, via, ref, ...rec }); };
       if (kind === "mint") { add(id, { paid: pay.q, outs: g.outs }); continue; }
       const b = await bundleRow(id); if (!b) continue;                 // a whole album: one row on each song's Passport
       b.ids.forEach((tid, i) => add(tid, { paid: { n: b.part(i, pay.q.n), sym: pay.q.sym }, outs: [], album: { n: b.ids.length, paid: pay.q, outs: g.outs } }));
@@ -474,7 +474,7 @@ function toast(msg, act) {
 const withVia = (url, acc) => String(url).replace(/^([^#?]*)(\?[^#]*)?(#.*)?$/, (m, base, q, h) => `${base}?via=${acc}${h || ""}`);
 function copy(text, msg = "Copied") { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(msg)).catch(() => toast(text)); }
 /* share anywhere: link, socials, and an embeddable player for any website */
-function shareModal(title, url, note = "") {
+function shareModal(title, url, note = "", credited = false) {   // credited: the link already carries who gets paid (playlists)
   const embedUrl = url.replace(/^([^#?]*)(\?[^#]*)?(#.*)?$/, (m, base, q, h) => `${base}?embed=1${h || ""}`);
   const code = `<iframe src="${embedUrl}" width="100%" height="460" style="border:0;border-radius:16px" allow="autoplay" loading="lazy" title="${title.replace(/"/g, "'")}"></iframe>`;
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -482,7 +482,7 @@ function shareModal(title, url, note = "") {
     <div class="m-body">
       ${note ? `<div class="note" style="margin:0">${note}</div>` : ""}
       <div class="share-row"><input readonly value="${esc(url)}"><button class="btn sm" id="sh-copy">Copy link</button></div>
-      ${isAcct(me()) ? `<label>Your curator link<span class="muted small" style="display:block;font-weight:400">When someone collects through it, you get the share the artist chose (if they've set one), paid in the same transaction. You both need XPR's identity check (KYC).</span></label>
+      ${isAcct(me()) && !credited ? `<label>Your curator link<span class="muted small" style="display:block;font-weight:400">When someone collects through it, you get the share the artist chose (if they've set one), paid in the same transaction. You both need XPR's identity check (KYC).</span></label>
       <div class="share-row"><input readonly value="${esc(withVia(url, me()))}"><button class="btn sm" id="sh-via">Copy my curator link</button></div>` : ""}
       <div class="share-btns">
         <a class="btn ghost sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${enc(title)}&url=${enc(url)}">X</a>
@@ -649,7 +649,7 @@ async function feed(el) {
       if (!t || !a.owner || seen.has(k)) continue; seen.add(k); rows.push({ a, t }); if (rows.length >= 7) break;
     }
     if (!el.isConnected) return;
-    el.innerHTML = rows.map(({ a, t }) => `<div class="feed-row">${av(a.owner, "md")}<div>${artistNameFor(a.owner) ? `<a href="#/artist/${enc(artistNameFor(a.owner))}">${esc(artistNameFor(a.owner))}</a>` : acctLink(a.owner)} collected <a href="#/passport/${enc(t.id)}"><b>${esc(t.title)}</b></a><br><span class="muted small">${esc(t.artist)} · #${esc(a.template_mint)} · ${ago(+a.minted_at_time)}</span></div><img src="${esc(ipfs(t.img))}" alt=""></div>`).join("") || `<span class="muted">No collects yet.</span>`;
+    el.innerHTML = rows.map(({ a, t }) => `<div class="feed-row">${av(a.owner, "md")}<div>${artistNameFor(a.owner) ? `<a href="#/artist/${enc(artistNameFor(a.owner))}">${esc(artistNameFor(a.owner))}</a>` : acctLink(a.owner)} collected <a href="#/passport/${enc(t.id)}"><b>${esc(t.title)}</b></a><br><span class="muted small">${esc(t.artist)}${+a.template_mint > 0 ? ` · #${esc(a.template_mint)}` : ""} · ${ago(+a.minted_at_time)}</span></div><img src="${esc(ipfs(t.img))}" alt=""></div>`).join("") || `<span class="muted">No collects yet.</span>`;
     hydrate(el);
   } catch { if (el.isConnected) el.innerHTML = `<span class="muted">Couldn't reach the chain right now.</span>`; }
 }
@@ -1024,6 +1024,66 @@ function mrz(t) {
   return [pad(`P<XPR${clean(t.artist)}<<${clean(t.title)}`), pad(`${clean(t.d.isrc || "NOISRC")}<${t.id}<${clean(t.collection)}<${yr}`)];
 }
 /* who gets paid on a primary collect: the on-chain split if registered, else the Passport's declared split, else the collection owner */
+/* ---------- the deal on every first sale (Vibrr's guide, 15 Dec 2026) ----------
+   Vibrr's split contract takes a market fee out of the artist's part (the buyer pays the same price). When a collect carries
+   our partner tag, half of that fee goes to Grant Music in the same transaction. Nothing here is typed in by hand: the fee, the
+   tag's payout account and its share are read from the contract's own tables, and the tag is only used once the contract
+   says it pays the account below. */
+const PARTNER = { tag: "splendor", payout: "splendor" };
+const DEAL = { feeBps: null, feeAcc: "vibrrfees", shareBps: 0, registered: false, at: 0, loading: null };
+const bpsOk = x => Number.isInteger(+x) && +x >= 0 && +x <= 10000;
+async function splitRows(body) {
+  for (const h of [RPC, "https://proton.eosusa.io"]) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+    try { const r = await fetch(`${h}/v1/chain/get_table_rows`, { method: "POST", signal: ctl.signal, body: JSON.stringify({ json: true, code: SPLITTER, scope: SPLITTER, limit: 1, ...body }) });
+      if (r.ok) { const j = await r.json(); if (Array.isArray(j.rows)) return j.rows; } } catch {} finally { clearTimeout(timer); }
+  }
+  throw new Error("chain");
+}
+function loadDeal(force) {
+  if (!force && DEAL.feeBps !== null && Date.now() - DEAL.at < 120000) return Promise.resolve(DEAL);
+  if (DEAL.loading) return DEAL.loading;
+  DEAL.loading = (async () => {
+    try {
+      const [c, p] = await Promise.all([splitRows({ table: "config" }), splitRows({ table: "partners", lower_bound: PARTNER.tag, upper_bound: PARTNER.tag })]);
+      const cfg = c[0] || {}, row = p.find(x => x.partner === PARTNER.tag);
+      DEAL.feeBps = bpsOk(cfg.market_fee_bps) ? +cfg.market_fee_bps : null;
+      if (isAcct(cfg.vibrrfees)) DEAL.feeAcc = String(cfg.vibrrfees);
+      DEAL.registered = !!row && row.payout === PARTNER.payout && bpsOk(row.fee_share_bps);
+      DEAL.shareBps = DEAL.registered ? +row.fee_share_bps : 0;
+      DEAL.at = Date.now();
+    } catch {}
+    DEAL.loading = null; return DEAL;
+  })();
+  return DEAL.loading;
+}
+// the fee as its own lines: who gets it, in percent of the full price (nothing to show while the fee is 0)
+function feeLegs() {
+  if (!(DEAL.feeBps > 0)) return [];
+  const fee = DEAL.feeBps / 100, ours = DEAL.registered ? fee * DEAL.shareBps / 10000 : 0;
+  return [{ who: DEAL.feeAcc, name: "Vibrr", pct: fee - ours, roles: ["Market fee"] },
+    ...(ours > 0 ? [{ who: PARTNER.payout, name: "Grant Music", pct: ours, roles: ["Market fee"] }] : [])].filter(l => l.pct > 0);
+}
+function withFee(legs) {                  // the fee comes out of the artist's part only
+  const fee = feeLegs(); if (!fee.length) return legs;
+  const out = legs.map(l => ({ ...l })), art = out.find(l => l.roles.includes("Artist")) || out[0];
+  if (art) art.pct = Math.max(0, art.pct - fee.reduce((n, l) => n + l.pct, 0));
+  return [...out, ...fee];
+}
+// a purchase memo, taken apart: "mint,<song>" or "album,<number>", then ,via:<a>+<b> and ,ref:<tag> in either order
+function readMemo(memo) {
+  const [kind, id, ...rest] = String(memo).split(","), part = k => (rest.find(x => x.startsWith(k + ":")) || "").slice(k.length + 1);
+  return { kind, id, via: part("via").split("+").filter(isAcct), ref: isAcct(part("ref")) ? part("ref") : "" };
+}
+// what a payout was for, from the contract's own label
+function outRole(o, c) {
+  if (/curator/i.test(o.memo)) return "curator";
+  if (o.acc === DEAL.feeAcc) return "Vibrr's fee";
+  if (/royalty|proceeds/i.test(o.memo)) return "";
+  return c.ref ? (c.ref === PARTNER.tag ? "Grant Music's half of the fee" : "partner's half of the fee") : "";
+}
+const atNames = l => l.map(x => "@" + x).join(", ").replace(/, ([^,]*)$/, " and $1");
+
 function payShares(t) {
   const sp = CHAIN.splits.get(t.id);
   if (sp) {
@@ -1037,7 +1097,7 @@ function payShares(t) {
   if (c.length) return { src: "declared", legs: c.map(x => ({ who: x.w, pct: +x.s, roles: [x.r || "Contributor"] })) };
   return { src: "owner", legs: [{ who: t.author, pct: 100, roles: ["Artist"] }] };
 }
-const splitBar = legs => `<div class="splitbar">${legs.map((l, i) => `<span style="width:${Math.max(0, l.pct)}%;background:${COLORS[i % COLORS.length]}" title="${esc(personName(l.who))} ${l.pct.toFixed(1)}%"></span>`).join("")}</div>`;
+const splitBar = legs => `<div class="splitbar">${legs.map((l, i) => `<span style="width:${Math.max(0, l.pct)}%;background:${COLORS[i % COLORS.length]}" title="${esc(l.name || personName(l.who))} ${+l.pct.toFixed(2)}%"></span>`).join("")}</div>`;
 /* privacy by default: wallets that belong to an artist show as the artist's name (wallet names only in Technical details) */
 function artistNameFor(acc) { for (const a of ARTISTS) if (a.accounts.has(acc)) return a.name; return ""; }
 const personChip = (acc, extra = "") => {
@@ -1046,7 +1106,7 @@ const personChip = (acc, extra = "") => {
   return `<a class="sup" href="#/artist/${enc(n)}"><span class="av" style="--h:${hue(n)}">${pic ? `<img src="${esc(pic)}" alt="">` : esc(n[0])}</span>${esc(n)}${extra}</a>`;
 };
 const personName = acc => artistNameFor(acc) || acc;
-const legRows = (legs, price, cur) => `<div class="legs">${legs.map((l, i) => `<div class="leg"><span class="sw" style="background:${COLORS[i % COLORS.length]}"></span>${personChip(l.who)}<span class="r">${esc(l.roles.join(" + "))}</span><b>${l.pct.toFixed(l.pct % 1 ? 1 : 0)}%${price ? ` · ${esc(money(price * l.pct / 100, cur))}` : ""}</b></div>`).join("")}</div>`;
+const legRows = (legs, price, cur) => `<div class="legs">${legs.map((l, i) => `<div class="leg"><span class="sw" style="background:${COLORS[i % COLORS.length]}"></span>${l.name ? `<span class="sup plain">${esc(l.name)}</span>` : personChip(l.who)}<span class="r">${esc(l.roles.includes("Artist") ? "Artist" : l.roles.join(" + "))}</span><b>${+l.pct.toFixed(2)}%${price ? ` · ${esc(money(price * l.pct / 100, cur))}` : ""}</b></div>`).join("")}</div>`;
 
 async function passportPage(id) {
   const t = byId.get(String(id)); if (!t) return notFound();
@@ -1129,24 +1189,24 @@ async function passportPage(id) {
 }
 function renderPaid(t) {
   const el = $("#paid"); if (!el) return;
-  const d = t.d, price = +d.sale_price || 0, cur = d.sale_currency || "XPR", ps = payShares(t);
+  const d = t.d, price = +d.sale_price || 0, cur = d.sale_currency || "XPR", ps = payShares(t), legs = ps.src === "chain" ? withFee(ps.legs) : ps.legs;
   const col = (CHAIN.collects.get(t.id) || []).slice().sort((a, b) => b.time - a.time), res = (CHAIN.resales.get(t.id) || []).slice().sort((a, b) => b.time - a.time);
-  const tot = new Map(); col.forEach(c => c.outs.forEach(o => { if (o.acc !== c.via) tot.set(o.q.sym, (tot.get(o.q.sym) || 0) + o.q.n); }));
+  const tot = new Map(); col.forEach(c => c.outs.forEach(o => { if (!outRole(o, c)) tot.set(o.q.sym, (tot.get(o.q.sym) || 0) + o.q.n); }));
   const head = ps.src === "chain" ? `Every collect pays these people automatically <span class="pill ok">✓ locked in since ${date(ps.sp.time)}</span>`
     : ps.src === "declared" ? `The shares the artist has listed <span class="pill">not locked in yet</span>`
     : `No shares set yet <span class="pill">sales go to the artist</span>`;
   const declared = contribs(d), showDeclared = ps.src === "chain" && declared.some(c => !ps.legs.find(l => l.who === c.w));
   el.innerHTML = `
     <div class="sub-h">${head}</div>
-    ${splitBar(ps.legs)}${legRows(ps.legs, price, cur)}
-    ${price ? `<p class="muted small">Shown for a collect at the listed price of ${esc(money(price, cur))}.</p>` : ""}
+    ${splitBar(legs)}${legRows(legs, price, cur)}
+    ${price ? `<p class="muted small">Shown for a collect at the listed price of ${esc(money(price, cur))}${legs !== ps.legs ? `, with Vibrr's ${+(DEAL.feeBps / 100).toFixed(2)}% market fee${DEAL.registered ? ", half of it to Grant Music" : ""}. The fee comes out of the artist's part: you pay the listed price` : ""}.</p>` : ""}
     ${showDeclared ? `<p class="muted small">The Passport also credits ${declared.filter(c => !ps.legs.find(l => l.who === c.w)).map(c => esc(c.w)).join(", ")}; the on-chain split above is what actually pays out.</p>` : ""}
     ${t.fee ? `<div class="sub-h">On every resale</div><p style="margin:0"><b>${num(t.fee * 100)}%</b> of the resale price goes back to ${personChip(t.author)}.</p>` : ""}
     <details class="tech-d"><summary>Payment history (${col.length + res.length})</summary>
     ${tot.size || res.length ? `<div class="totals">${[...tot.entries()].map(([s, n]) => `<div class="stat"><b>${esc(money(n, s))}</b><span>paid to the people who made it</span></div>`).join("")}${col.length ? `<div class="stat"><b>${col.length}</b><span>paid collect${col.length === 1 ? "" : "s"}</span></div>` : ""}${res.length ? `<div class="stat"><b>${res.length}</b><span>resale${res.length === 1 ? "" : "s"}</span></div>` : ""}</div>` : ""}
     <div class="ledger">
-      ${col.map(c => `<div class="lrow"><span class="when">${date(c.time)}</span><div class="what"><div>${acctLink(c.buyer)} collected a copy ${c.album ? `with the whole album (${c.album.n} songs for <b>${esc(money(c.album.paid.n, c.album.paid.sym))}</b>; this song's part ${esc(money(c.paid.n, c.paid.sym))})` : `for <b>${esc(money(c.paid.n, c.paid.sym))}</b>`}${c.via ? ` <span class="muted small">through @${esc(c.via)}'s curator link</span>` : ""}</div>
-        <div class="payouts">${(c.album ? c.album.outs : c.outs).map(o => `<span class="payout">${esc(personName(o.acc))}${o.acc === c.via ? " (curator)" : ""} +${esc(money(o.q.n, o.q.sym))}</span>`).join("")}</div></div>
+      ${col.map(c => `<div class="lrow"><span class="when">${date(c.time)}</span><div class="what"><div>${acctLink(c.buyer)} collected a copy ${c.album ? `with the whole album (${c.album.n} songs for <b>${esc(money(c.album.paid.n, c.album.paid.sym))}</b>; this song's part ${esc(money(c.paid.n, c.paid.sym))})` : `for <b>${esc(money(c.paid.n, c.paid.sym))}</b>`}${c.via.length ? ` <span class="muted small">through ${esc(atNames(c.via))}'s curator link</span>` : ""}</div>
+        <div class="payouts">${(c.album ? c.album.outs : c.outs).map(o => [o, outRole(o, c)]).map(([o, role]) => `<span class="payout">${esc(/fee/.test(role) ? "@" + o.acc : personName(o.acc))}${role ? ` (${esc(role)})` : ""} +${esc(money(o.q.n, o.q.sym))}</span>`).join("")}</div></div>
         <a class="pill" target="_blank" rel="noopener" href="${EXPLORER}/transaction/${enc(c.trx)}">tx ↗</a></div>`).join("")}
       ${res.map(s => `<div class="lrow"><span class="when">${date(s.time)}</span><div class="what"><div>${acctLink(s.seller)} resold #${esc(s.mint)} to ${acctLink(s.buyer)} for <b>${num(s.amount)} ${esc(s.sym)}</b>${s.bundle > 1 ? ` <span class="muted small">(bundle of ${s.bundle})</span>` : ""}</div>
         ${s.fee ? `<div class="payouts"><span class="payout">${esc(personName(t.author))} ≈ +${num(s.amount * s.fee)} ${esc(s.sym)} royalty</span></div>` : ""}</div><span class="pill">${esc(s.market || "market")}</span></div>`).join("")}
@@ -1157,7 +1217,7 @@ function renderPaid(t) {
 }
 async function collectors(t) {
   try {
-    const [first, acc] = await Promise.all([getJSON(`${API}/assets?template_id=${t.id}&collection_name=${enc(t.collection)}&sort=template_mint&order=asc&limit=10`), getJSON(`${API}/accounts?template_id=${t.id}&collection_name=${enc(t.collection)}&limit=100`)]);
+    const [first, acc] = await Promise.all([getJSON(`${API}/assets?template_id=${t.id}&collection_name=${enc(t.collection)}&sort=template_mint&order=asc&limit=30`).then(l => l.filter(a => +a.template_mint > 0).slice(0, 10)), getJSON(`${API}/accounts?template_id=${t.id}&collection_name=${enc(t.collection)}&limit=100`)]);
     const box = $("#collectors"); if (!box) return;
     box.innerHTML = first.length ? `<div class="sub-h">Early supporters</div><div class="supporters">${first.map(a => personChip(a.owner, ` <span class="mint">#${esc(a.template_mint)}</span>`)).join("")}</div>
       <div class="sub-h">Everyone holding a copy (${acc.length}${acc.length === 100 ? "+" : ""})</div><div class="supporters">${acc.map(x => personChip(x.account, +x.assets > 1 ? ` <span class="muted">×${esc(x.assets)}</span>` : "")).join("")}</div>`
@@ -1207,7 +1267,7 @@ function getApp(reason = "") {
   modal(`<div class="m-head"><div><h3>Get the Grant Music app</h3><div class="muted small">${esc(reason || "Free, no app store, 10 seconds.")}</div></div><button class="x" data-mclose>&times;</button></div>
     <div class="m-body">
       <div class="steps-big">${steps.map(([i, t, s], n) => `<div class="sb"><span class="sb-i">${i}</span><span><b>${n + 1}. ${t}</b>${s ? `<small>${s}</small>` : ""}</span></div>`).join("")}</div>
-      <p class="muted small" style="margin:0">Why install? It opens full screen like a normal app, the music you own plays offline, and your phone won't clear your offline songs. No app store means the artist keeps their full share.</p>
+      <p class="muted small" style="margin:0">Why install? It opens full screen like a normal app, the music you own plays offline, and your phone won't clear your offline songs. No app store means no app-store cut.</p>
     </div><div class="m-foot"><button class="btn ghost" data-mclose id="app-later">Not now</button><button class="btn" data-mclose>Done</button></div>`, "sheet");
   store.set("appNag", Date.now());
 }
@@ -1229,7 +1289,7 @@ function playlistPage(id, editNow) {
     <div class="plmeta"><div class="eyebrow">${p.liked ? "Collection" : p.curator && p.curator !== m ? "Saved playlist" : "Playlist"}</div>
       ${p.liked ? `<h1>Liked Songs</h1>` : `<h1 class="editable" id="pl-name" title="Click to rename">${esc(p.name)}</h1>`}
       ${p.liked ? "" : `<div class="desc editable${p.desc ? "" : " muted"}" id="pl-desc" title="Click to edit">${p.desc ? esc(p.desc) : "Add a description"}</div>`}
-      <div class="muted small">${p.curator ? `Curated by ${acctLink(p.curator)}${p.via?.length ? ` · passed on by ${p.via.map(v => acctLink(v)).join(" → ")}` : ""} · ` : m ? `${acctLink(m)} · ` : ""}${plural(tracks.length, "song")} · ${plural(artistsN, "artist")}</div>
+      <div class="muted small">${p.curator ? `Curated by ${acctLink(p.curator)}${p.via?.length ? ` · shared by ${acctLink(p.via[p.via.length - 1])}` : ""} · ` : m ? `${acctLink(m)} · ` : ""}${plural(tracks.length, "song")} · ${plural(artistsN, "artist")}</div>
       <div class="actions">${tracks.length ? `<button class="btn big" id="pl-play">&#9654; Play</button><button class="btn ghost" id="pl-shuf">&#8644; Shuffle</button>` : ""}
         ${p.liked ? "" : `${tracks.length ? `<button class="btn ghost" id="pl-share">Share &amp; earn</button>` : ""}<button class="btn ghost" id="pl-del">Delete</button>`}</div>
       <div id="pl-confirm"></div></div></section>
@@ -1239,7 +1299,7 @@ function playlistPage(id, editNow) {
     ${tracks.length ? `${listHead()}<div class="tracks" data-list="pl" id="pl-tracks">${tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1, drag: !p.liked, remove: 1 })).join("")}</div>
       ${p.liked ? "" : `<p class="muted small">Drag songs to reorder.</p>`}`
       : `<div class="empty-state"><b>${p.liked ? "Songs you like will appear here" : "Let's find something for your playlist"}</b>Tap ♥ or + on any song${p.liked ? "" : ", or add from the suggestions below"}.</div>`}
-    ${!p.liked && tracks.length ? `<div class="note">Share this playlist with <b>Share &amp; earn</b>. In the playlisting economy, when someone collects a song through your link, a share of that collect (artists opt in and choose it) flows back down the chain to you and everyone who passed it on. Coming with Vibrr's curator share. <a href="#/playlists/economy" style="color:var(--accent)">How it works</a></div>` : ""}
+    ${!p.liked && tracks.length ? `<div class="note">Share this playlist with <b>Share &amp; earn</b>. When someone collects a song through your link, the share that song's artist chose (Grant Music's standard is <b>20%</b>) goes half to the person who made the playlist and half to the person whose link it was. If that's you both times, you get all of it. <a href="#/playlists/economy" style="color:var(--accent)">How it works</a></div>` : ""}
     ${recs.length ? `<div class="row-head"><h2>Recommended</h2><span class="muted small">Based on what's in this playlist</span></div>
       <div class="tracks" data-list="recs">${recs.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1, extra: `<button class="btn ghost sm" data-addto="${esc(p.id)}" data-tid="${esc(t.id)}">Add</button>` })).join("")}</div>` : ""}`;
   if (tracks.length) { $("#pl-play").onclick = () => playQueue(tracks); $("#pl-shuf").onclick = () => playQueue(shuffled(tracks)); }
@@ -1293,32 +1353,35 @@ function suggest(tracks, ids) {
   RELEASES.forEach(r => r.tracks.slice(0, 2).forEach(push));
   return out.slice(0, 8);
 }
+/* playlist links pay two people, half each: whoever made the playlist and whoever shared the link (his call, 16 Dec 2026).
+   If that's the same person they get it all. Both names ride in ?via=, in that order; nobody further back is paid. */
+const playlistCredit = (maker, sharer) => [...new Set([maker, sharer].filter(isAcct))];
 function sharePlaylist(p) {
   if (!p) return;
-  const m = me(), curator = p.curator || m || "";
-  let via = (p.via || []).slice();
-  if (m && p.curator && p.curator !== m && !via.includes(m)) via.push(m);
-  via = via.slice(-PIPE.hops);
-  const url = `${location.origin}${location.pathname}#/p/${b64e(JSON.stringify({ n: p.name, d: p.desc || "", i: p.ids, c: curator, v: via }))}`;
-  shareModal(`${p.name}: a playlist on Grant Music`, url, m ? `This link carries the chain: curated by <b>${esc(curator)}</b>${via.length ? `, passed on by ${via.map(esc).join(" → ")}` : ""}. Share your curator link (below) and you're the one credited: when someone collects a song through it, you get the share that song's artist chose.`
-    : `Sign in with WebAuth before sharing so your curator link can credit you.`);
+  const m = isAcct(me()) ? me() : "", maker = isAcct(p.curator) ? p.curator : m;
+  const last = m || (p.via || []).filter(isAcct).pop() || "", sharer = last === maker ? "" : last, credit = playlistCredit(maker, sharer);
+  const page = `${location.origin}${location.pathname}#/p/${b64e(JSON.stringify({ n: p.name, d: p.desc || "", i: p.ids, c: maker, v: sharer ? [sharer] : [] }))}`;
+  const note = !m ? `${maker ? `<b>${esc(atNames([maker]))}</b> made this playlist and gets credited. ` : ""}Sign in with WebAuth before sharing and your link credits you too.`
+    : `${sharer ? `<b>${esc(atNames([maker]))}</b> made this playlist and you're sharing it. When someone collects a song through this link, you each get half of the share that song's artist chose` : "You made this playlist. When someone collects a song through this link, you get the share that song's artist chose. If somebody else passes it on, you two go halves"}. It's paid in the same transaction, and everyone needs XPR's identity check (KYC).`;
+  shareModal(`${p.name}: a playlist on Grant Music`, credit.length ? withVia(page, credit.join(",")) : page, note, true);
 }
 function sharedView(raw) {
   let o; try { o = JSON.parse(b64d(raw)); } catch { return notFound(); }
   const name = String(o.n || "Shared playlist").slice(0, 80), desc = String(o.d || "").slice(0, 300);
   const ids = (Array.isArray(o.i) ? o.i : []).map(String).filter(x => /^\d+$/.test(x)).slice(0, 500);
-  const curator = isAcct(o.c) ? String(o.c) : "", via = (Array.isArray(o.v) ? o.v : []).map(String).filter(isAcct).slice(0, PIPE.hops);
+  const curator = isAcct(o.c) ? String(o.c) : "", sharer = (Array.isArray(o.v) ? o.v : []).map(String).filter(x => isAcct(x) && x !== curator).pop() || "";
   const tracks = ids.map(i => byId.get(i)).filter(Boolean); LISTS.shared = tracks;
+  const credit = playlistCredit(curator, sharer); if (credit.length) ss.set("via", credit.join(","));   // older links named only one of the two
   view().innerHTML = `<section class="plhead">${mosaic(ids, "mosaic xl")}
     <div class="plmeta"><div class="eyebrow">Shared playlist</div><h1>${esc(name)}</h1>${desc ? `<div class="desc">${esc(desc)}</div>` : ""}
-      <div class="muted small">${curator ? `Curated by ${acctLink(curator)}` : "Shared with you"}${via.length ? ` · passed on by ${via.map(v => acctLink(v)).join(" → ")}` : ""} · ${plural(tracks.length, "song")}</div>
+      <div class="muted small">${curator ? `Curated by ${acctLink(curator)}` : "Shared with you"}${sharer ? ` · shared by ${acctLink(sharer)}` : ""} · ${plural(tracks.length, "song")}</div>
       <div class="actions"><button class="btn big" id="sh-play">&#9654; Play</button><button class="btn ghost" id="sh-shuf">&#8644; Shuffle</button><button class="btn ghost" id="sh-save">+ Save to my library</button><button class="btn ghost" id="sh-pass">Pass it on</button></div></div></section>
     ${listHead()}<div class="tracks" data-list="shared">${tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1 })).join("")}</div>
-    ${curator ? `<div class="note">If this came to you through someone's curator link, collecting a song here pays them the share that song's artist chose (Grant Music's standard is <b>20%</b>), in the same transaction. The rest goes to the artist's Passport split. <a href="#/playlists/economy" style="color:var(--accent)">The playlisting economy</a></div>` : ""}`;
+    ${curator ? `<div class="note">Collect a song here and the share its artist chose (Grant Music's standard is <b>20%</b>) goes ${sharer ? `half to ${acctLink(curator)}, who made this playlist, and half to ${acctLink(sharer)}, who shared it with you` : `to ${acctLink(curator)}, who made this playlist`}, in the same transaction. The rest goes to the artist's Passport split. <a href="#/playlists/economy" style="color:var(--accent)">The playlisting economy</a></div>` : ""}`;
   if (tracks[0]) setAmbient(tracks[0].img);
   $("#sh-play").onclick = () => playQueue(tracks); $("#sh-shuf").onclick = () => playQueue(shuffled(tracks));
-  $("#sh-save").onclick = () => { const pl = PL.create(name, tracks.map(t => t.id), { desc, curator: curator || undefined, via }); toast(`Saved “${pl.name}” to your library`); location.hash = "#/pl/" + pl.id; };
-  $("#sh-pass").onclick = () => sharePlaylist({ name, desc, ids: tracks.map(t => t.id), curator, via });
+  $("#sh-save").onclick = () => { const pl = PL.create(name, tracks.map(t => t.id), { desc, curator: curator || undefined, via: sharer ? [sharer] : [] }); toast(`Saved “${pl.name}” to your library`); location.hash = "#/pl/" + pl.id; };
+  $("#sh-pass").onclick = () => sharePlaylist({ name, desc, ids: tracks.map(t => t.id), curator, via: sharer ? [sharer] : [] });
 }
 
 /* ---------- My Corner (MySpace-style profile + poster wall of every NFT you hold) ---------- */
@@ -1368,7 +1431,7 @@ async function corner(acc) {
   const w = Object.assign({ group: true, orders: {}, hidden: [] }, c.wall || {});
   const color = /^#[0-9a-f]{6}$/i.test(c.color || "") ? c.color : `hsl(${hue(acc)},80%,62%)`;
   const music = assets.filter(a => a.schema?.schema_name === SCHEMA).map(a => ({ a, t: byId.get(String(a.template?.template_id)) })).filter(x => x.t);
-  const best = new Map(); music.forEach(x => { const m = +x.a.template_mint; if (!best.has(x.t.id) || m < best.get(x.t.id).m) best.set(x.t.id, { m, t: x.t }); });
+  const best = new Map(); music.forEach(x => { const m = +x.a.template_mint || 1e12; if (!best.has(x.t.id) || m < best.get(x.t.id).m) best.set(x.t.id, { m, t: x.t }); });
   const early = [...best.values()].filter(x => x.m <= 10).sort((a, b) => a.m - b.m);
   const artCount = new Map(); music.forEach(x => artCount.set(x.t.artist, (artCount.get(x.t.artist) || 0) + 1));
   if (isMe) recentTracks().forEach(t => artCount.set(t.artist, (artCount.get(t.artist) || 0) + 0.2));
@@ -1526,19 +1589,11 @@ function editCorner(acc, groups) {
 }
 
 /* ---------- The playlisting economy ---------- */
-/* proposed: curator takes half the pipeline (all of it if nobody passed it on); the share chain takes the other half,
-   the person who shared it to the buyer gets the biggest slice, halving back up the chain; the first sharer keeps the rest */
-function pipeline(price, artistPct, curator, sharers) {
-  const pool = price * (100 - artistPct) / 100, legs = [];
-  if (!curator) return { artist: price, legs };
-  if (!sharers.length) { legs.push({ who: curator, role: "Curator", amt: pool, idx: -1 }); return { artist: price - pool, legs }; }
-  legs.push({ who: curator, role: "Curator", amt: pool / 2, idx: -1 });
-  let rest = pool / 2;
-  for (let k = sharers.length - 1; k >= 0; k--) {
-    const amt = k === 0 ? rest : rest / 2;
-    legs.push({ who: sharers[k], role: k === sharers.length - 1 ? `Share ${k + 1} · shared it to the buyer` : `Share ${k + 1} · passed it on`, amt, idx: k }); rest -= amt;
-  }
-  return { artist: price * artistPct / 100, legs };
+/* live: the maker of the playlist and the person who shared the link get half each of the share the artist chose;
+   the maker gets all of it when they shared it themselves. Nobody further back is paid. */
+function pipeline(price, artistPct, maker, sharer) {
+  const pool = price * (100 - artistPct) / 100, two = sharer && sharer !== maker;
+  return { artist: price - pool, legs: two ? [{ who: maker, role: "Made the playlist", amt: pool / 2 }, { who: sharer, role: "Shared the link", amt: pool / 2 }] : [{ who: maker, role: "Made the playlist and shared it", amt: pool }] };
 }
 /* the playlisting economy: lives at the bottom of the Playlists tab (#/playlists/economy) */
 async function economy(el) {
@@ -1550,56 +1605,54 @@ async function economy(el) {
   const songs = TRACKS.slice().sort((a, b) => (a.artist + a.title).localeCompare(b.artist + b.title));
   el.innerHTML = `
   <div class="panel" style="padding:26px 28px"><p style="font-size:17px;margin:0 0 10px;color:#dcd8ea">Mint on Vibrr. Listen and share on Grant Music. We're in the age of turning our social, digital interactions into ways to hold each other up, while AI helps all of us expand what we're aware of. Playlists are word of mouth. Here, word of mouth pays.</p>
-    <p class="muted" style="font-size:15px;margin:0">Artists opt in and choose the share. Say they keep 80% through their Music Passport split: the other 20% flows back down the pipeline to the people who helped the song get there: the curator who made the playlist, and every person who passed it on. Share for share, like Facebook back in 2019, except this time the people sharing get paid too.</p></div>
+    <p class="muted" style="font-size:15px;margin:0">Artists opt in and choose the share. Say they keep 80% through their Music Passport split: the other 20% goes to the two people who got the song to its new fan, half each: the curator who made the playlist, and the person who shared the link. Share for share, like Facebook back in 2019, except this time the people sharing get paid too.</p></div>
   <div class="steps">
     <div class="step"><span class="k">01</span><b>Artists mint</b><p>Release on Vibrr with a Music Passport: credits, copyright, permissions, and a payment split enforced on chain.</p></div>
     <div class="step"><span class="k">02</span><b>Listeners curate</b><p>Collect what you love, build playlists, and decorate your Corner with your music, gigs and art.</p></div>
-    <div class="step"><span class="k">03</span><b>Shares carry the chain</b><p>Every share link remembers who made the playlist and who passed it on, up to ${PIPE.hops} people deep.</p></div>
-    <div class="step"><span class="k">04</span><b>Everyone earns</b><p>When someone collects through the link, one transaction pays the artist's split and the whole pipeline, all public on the song's Passport.</p></div>
+    <div class="step"><span class="k">03</span><b>Links carry the credit</b><p>Every playlist link names two people at most: who made the playlist, and whose link it is.</p></div>
+    <div class="step"><span class="k">04</span><b>Everyone earns</b><p>When someone collects through the link, one transaction pays the artist's split, the playlist maker and the sharer, all public on the song's Passport.</p></div>
   </div>
-  <div class="row-head"><h2>Try it: follow one collect</h2><span class="muted small">Proposed rules. Every number here can be tuned.</span></div>
+  <div class="row-head"><h2>Try it: follow one collect</h2><span class="muted small">Change anything and watch where the money goes.</span></div>
   <div class="sim">
     <div class="panel">
       <label class="field">Song<select id="s-song">${songs.map(t => `<option value="${esc(t.id)}"${t === def ? " selected" : ""}>${esc(t.artist)} · ${esc(t.title)}</option>`).join("")}</select></label>
       <label class="field">Collect price<div class="row"><input id="s-price" type="number" min="1" step="1" value="${+(def && def.d.sale_price) || 100}"><span id="s-cur" class="mono">${esc((def && def.d.sale_currency) || "XPR")}</span></div></label>
       <label class="field">Artist share: <b id="s-artv" style="color:var(--text)">${PIPE.artist}%</b><input id="s-art" type="range" min="50" max="95" step="5" value="${PIPE.artist}"></label>
-      <label class="field">Curator (made the playlist)<input id="s-curator" value="${esc(m || "curator")}" maxlength="12"></label>
-      <div class="field">Share chain, in order<div id="s-chain" style="display:flex;flex-direction:column;gap:6px"></div>
-        <div class="row"><button class="btn ghost sm" id="s-add">+ Add a share</button><button class="btn ghost sm" id="s-none">Direct collect (no playlist)</button></div></div>
+      <label class="field">Made the playlist<input id="s-curator" value="${esc(m || "curator")}" maxlength="12"></label>
+      <label class="field">Shared the link<input id="s-sharer" value="sharer" maxlength="12" placeholder="nobody: the maker shared it"></label>
+      <div class="row"><button class="btn ghost sm" id="s-none">Direct collect (no playlist)</button></div>
     </div>
     <div class="panel"><div id="s-out"></div></div>
   </div>
   <div class="pgrid">
-    <div class="panel"><h2>The rules (proposed)</h2><ol class="rules">
-      <li>Collect straight from the artist, no playlist: <b>100%</b> goes to the artist's Passport split.</li>
-      <li>The artist opts in and sets the pipeline share. Example: <b>80%</b> to the artist's split, <b>20%</b> to the pipeline.</li>
-      <li>The curator who made the playlist takes half the pipeline, or all of it if they shared it straight to the buyer.</li>
-      <li>The other half goes to the share chain: whoever shared it to the buyer gets the biggest slice, halving back up the chain.</li>
-      <li>Fair play: up to ${PIPE.hops} people per chain, each account once, and nobody earns from their own collect (that slice returns to the artist).</li>
+    <div class="panel"><h2>The rules</h2><ol class="rules">
+      <li>Collect straight from the artist, no playlist: <b>${DEAL.feeBps > 0 ? +(100 - DEAL.feeBps / 100).toFixed(2) : 100}%</b> goes to the artist's Passport split${DEAL.feeBps > 0 ? ` (Vibrr's market fee is the other ${+(DEAL.feeBps / 100).toFixed(2)}%)` : ""}.</li>
+      <li>The artist opts in and chooses the curator share, song by song and album by album (0 to 50%). Grant Music's standard is <b>20%</b>.</li>
+      <li>That share goes to two people, <b>half each</b>: the person who made the playlist, and the person whose link the buyer clicked.</li>
+      <li>It's never split further. If someone passes the playlist on again, the sharer's half goes to whoever's link made the sale.</li>
+      <li>If the maker shared it themselves, they get all of it.</li>
+      <li>Fair play: everyone paid, and the buyer, needs XPR's identity check, and nobody earns from their own collect. If only one of the two can be paid, they get the whole share. If neither can, it stays with the artist.</li>
       <li>Every payout happens in the same transaction and shows on the song's Passport ledger, forever.</li></ol></div>
     <div class="panel"><h2>A discovery engine for artists</h2>
       <p>Playlists become the map of how music travels. Artists see which curators and which shares brought them new collectors, and can follow and reward them. Curators build a public record of the artists they found early. Listeners find new music through people they trust, not an algorithm.</p>
       <h3 style="margin-top:16px">Why this can run on XPR today</h3>
-      <p class="muted"><b>Live since 12 December 2026:</b> Vibrr's split contract pays a curator in the same transaction as the collect (memo <span class="mono">mint,&lt;song&gt;,via:&lt;curator&gt;</span>). Each artist chooses their share, song by song and album by album (0 to 50%; Grant Music's standard is 20%), and the curator and the buyer both need XPR's identity check, so nobody can pay themselves. Today one curator is paid per collect; the longer share chain in these rules is the next step.</p>
+      <p class="muted"><b>Live since 12 December 2026:</b> Vibrr's split contract pays curators in the same transaction as the collect. A playlist sale carries both names in its memo: <span class="mono">mint,&lt;song&gt;,via:&lt;maker&gt;+&lt;sharer&gt;</span>. The contract splits the curator share equally between them, and anyone can check it on chain.</p>
       ${proof ? `<div class="proof"><img src="${esc(ipfs(proof.t.img))}" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover"><div>Proof the rails work: on ${date(proof.time)}, ${acctLink(proof.buyer)} collected <a href="#/passport/${enc(proof.t.id)}"><b>${esc(proof.t.title)}</b></a> for ${num(proof.paid.n)} ${esc(proof.paid.sym)}, and the contract made <b>${proof.outs.length} payouts</b> in that same transaction. <a target="_blank" rel="noopener" href="${EXPLORER}/transaction/${enc(proof.trx)}" style="color:var(--accent)">See it on chain ↗</a></div></div>` : ""}
     </div>
   </div>
-  <div class="note">This page shows the maths for the full share chain. What's live today is one curator per collect, paid by Vibrr's split contract. Grant Music never holds money.</div>`;
-  const sharers = ["sharer1", "sharer2"]; let direct = false;
-  const drawChain = () => {
-    $("#s-chain").innerHTML = sharers.map((s, i) => `<div class="row"><span class="mono muted" style="width:22px">${i + 1}</span><input data-si="${i}" value="${esc(s)}" maxlength="12"><button class="ic" data-sx="${i}" title="Remove">&#10005;</button></div>`).join("") || `<span class="muted small">Nobody passed it on: the curator shared it straight to the buyer.</span>`;
-    $$("[data-si]").forEach(inp => inp.oninput = () => { sharers[+inp.dataset.si] = inp.value.trim() || "someone"; calc(); });
-    $$("[data-sx]").forEach(b => b.onclick = () => { sharers.splice(+b.dataset.sx, 1); drawChain(); calc(); });
-  };
+  <div class="note">Curators are paid by Vibrr's split contract, straight to their own accounts. Grant Music never holds money.</div>`;
+  let direct = false;
   const calc = () => {
     const t = byId.get($("#s-song").value) || def, price = Math.max(0, +$("#s-price").value || 0), cur = $("#s-cur").textContent, art = +$("#s-art").value;
-    const curator = $("#s-curator").value.trim() || "curator";
+    const maker = $("#s-curator").value.trim() || "curator", sharer = $("#s-sharer").value.trim(), two = sharer && sharer !== maker;
     $("#s-artv").textContent = direct ? "100% (direct collect)" : art + "%";
-    const res = direct ? { artist: price, legs: [] } : pipeline(price, art, curator, sharers);
+    const res = direct ? { artist: price, legs: [] } : pipeline(price, art, maker, sharer);
     const ps = payShares(t);
-    const all = [...ps.legs.map(l => ({ who: l.who, role: "Artist split · " + l.roles.join(" + "), amt: res.artist * l.pct / 100 })), ...res.legs];
+    const fee = feeLegs().map(l => ({ who: l.name, role: l.roles[0], amt: price * l.pct / 100 }));
+    res.artist = Math.max(0, res.artist - fee.reduce((n, l) => n + l.amt, 0));
+    const all = [...ps.legs.map(l => ({ who: l.who, role: "Artist split · " + l.roles.join(" + "), amt: res.artist * l.pct / 100 })), ...res.legs, ...fee];
     const nodes = [{ who: t.artist, role: "Artist", amt: res.artist },
-      ...(direct ? [] : [{ who: curator, role: "Curator", amt: res.legs[0]?.amt || 0 }, ...sharers.map((s, i) => ({ who: s, role: `Share ${i + 1}`, amt: res.legs.find(l => l.idx === i)?.amt || 0 }))]),
+      ...(direct ? [] : [{ who: maker, role: two ? "Made the playlist" : "Made it + shared it", amt: res.legs[0].amt }, ...(two ? [{ who: sharer, role: "Shared the link", amt: res.legs[1].amt }] : [])]),
       { who: "New fan", role: "Collects", amt: -price }];
     $("#s-out").innerHTML = `<div class="sub-h">How ${num(price)} ${esc(cur)} travels</div>
       <div class="chainnodes">${nodes.map((n, i) => `${i ? `<span class="arrow">←</span>` : ""}<div class="node"><span class="r">${esc(n.role)}</span><span class="acc">${esc(n.who)}</span><b style="color:${n.amt < 0 ? "var(--muted)" : "var(--ok)"}">${n.amt < 0 ? "pays " + num(-n.amt) : "+" + num(n.amt)}</b></div>`).join("")}</div>
@@ -1608,10 +1661,9 @@ async function economy(el) {
       <p class="muted small" style="margin-top:12px">${ps.src === "chain" ? `The artist's share is divided by the split registered on chain for “${esc(t.title)}”.` : ps.src === "declared" ? `The artist's share is divided by the split declared in “${esc(t.title)}”'s Passport.` : `No split registered for “${esc(t.title)}” yet, so the artist's share goes to the collection owner.`}</p>`;
   };
   $("#s-song").onchange = () => { const t = byId.get($("#s-song").value); if (t) { $("#s-price").value = +t.d.sale_price || 100; $("#s-cur").textContent = t.d.sale_currency || "XPR"; } calc(); };
-  $("#s-price").oninput = calc; $("#s-art").oninput = calc; $("#s-curator").oninput = calc;
-  $("#s-add").onclick = () => { if (direct) { direct = false; $("#s-none").textContent = "Direct collect (no playlist)"; } if (sharers.length < PIPE.hops) { sharers.push("sharer" + (sharers.length + 1)); drawChain(); calc(); } else toast(`Chains stop at ${PIPE.hops} people`); };
+  $("#s-price").oninput = calc; $("#s-art").oninput = calc; $("#s-curator").oninput = calc; $("#s-sharer").oninput = calc;
   $("#s-none").onclick = () => { direct = !direct; $("#s-none").textContent = direct ? "Through a playlist" : "Direct collect (no playlist)"; calc(); };
-  drawChain(); calc(); hydrate(el);
+  calc(); hydrate(el);
 }
 
 /* ---------- Playlists tab: curators, the weekly brief, Featured spots (his design, 24 Nov 2026) ----------
@@ -1709,7 +1761,7 @@ function playlistsPage(focus) {
   </div>
 
   <div class="row-head" id="economy"><h2>How curators get paid</h2></div>
-  <p class="lead">When someone collects a song from your playlist, a share of that sale comes back to you, and to anyone who passed your playlist on. Each artist chooses whether to take part and how big the share is.</p>
+  <p class="lead">When someone collects a song from your playlist, a share of that sale comes back to you. If someone else shared the link, you two get half each. Each artist chooses whether to take part and how big the share is.</p>
   <details class="panel tech" id="econ-d"><summary>See how the money moves, step by step</summary><div id="econ" style="margin-top:14px"></div></details>`;
   $("#be-curator").onclick = curatorModal;
   $("#brief-rules").onclick = briefRules;
@@ -1738,8 +1790,9 @@ VIEWS.trust = async () => {
       <div class="contrib">${av("splendor", "md")}<span class="meta"><b>${esc(p.name || "Splendor")}${p.verified ? ` <span class="tick">✓</span>` : ""}</b><small>@splendor · ${p.kyc ? "KYC-verified XPR account (checked live just now)" : "XPR account"}</small></span><a class="pill" target="_blank" rel="noopener" href="${EXPLORER}/account/splendor">See on explorer ↗</a></div>
       <p class="muted small" style="margin:12px 0 0">Built by Lachlan Grant Splendor, an independent folk-rock artist from Bargara, Queensland. On XPR Network your @name is tied to a real, verified person: no anonymous devs.</p></div>
     <div class="panel"><h2>Check it yourself</h2>
-      ${row("The WebAuth window tells the truth", "Before you approve, WebAuth shows the app name, the amount, who receives it (vibrrsplit, Vibrr's split contract) and the memo: mint,&lt;song&gt; for a song, with ,via:&lt;curator&gt; added when someone's link brought you, or album,&lt;number&gt; for a whole album. Nothing moves until you approve.")}
+      ${row("The WebAuth window tells the truth", "Before you approve, WebAuth shows the app name, the amount, who receives it (vibrrsplit, Vibrr's split contract) and the memo: mint,&lt;song&gt; for a song or album,&lt;number&gt; for a whole album, with ,via:&lt;curator&gt; added when someone's link brought you" + (DEAL.registered ? ` and ,ref:${PARTNER.tag} to show the sale happened here` : "") + ". Nothing moves until you approve.")}
       ${row("Every collect is public", pr ? `Like this one: on ${date(pr.time)} @${esc(pr.buyer)} collected Pristine for ${num(pr.paid.n)} ${esc(pr.paid.sym)} and the split paid out in the same transaction. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/transaction/${enc(pr.trx)}">Look it up ↗</a>` : "Every payout is listed on the song's Music Passport with a link to the transaction.")}
+      ${DEAL.feeBps > 0 ? row("Every fee is shown", `Vibrr's contract takes a ${+(DEAL.feeBps / 100).toFixed(2)}% market fee on first sales, out of the artist's part. ${DEAL.registered ? `On sales made here, ${+(DEAL.shareBps / 100).toFixed(2)}% of that fee goes to @${esc(PARTNER.payout)}, which is how Grant Music earns. It's the same account that approves releases, so both are public.` : "Grant Music takes nothing."}`) : ""}
       ${row("Every release is declared on chain", `Artists sign how their music was made from their own wallet, and every decision Grant Music makes is a public transaction from @${esc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/account/${enc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}">Check them ↗</a>`)}
       ${row("Every song gets the same SI check", `The artist's signed declaration, the ISRC match and a copy check on every Passport, plus listener reports. The same for everyone. <a href="#/si" style="color:var(--accent)">How it works</a>`)}
       ${row("Your music is yours on chain", "Each copy you collect is an NFT in your own XPR account. It shows on Vibrr, explorers and any XPR app, not just here.")}
@@ -1769,7 +1822,7 @@ function forArtists() {
     <div class="actions"><a class="btn big" href="#/submit">Submit your music</a><a class="btn ghost" href="#/artist/${enc(lgs)}">${prof.avatar ? `<img src="${esc(imgUrl(prof.avatar))}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:-6px">` : ""}Hear my music</a></div></section>
   <div class="fa-grid">
     ${card("♫", "A page that's really yours", "Your photos, bio, videos, links and every release in one place. Change it whenever you like, free, forever.")}
-    ${card("$", "Paid straight away", "When a fan collects a song, you're paid in that moment, and your collaborators get their share automatically.")}
+    ${card("$", "Paid straight away", "When a fan collects a song, you're paid in that moment, and your collaborators get their share automatically." + (DEAL.feeBps > 0 ? ` The only cut on a first sale is Vibrr's ${+(DEAL.feeBps / 100).toFixed(2)}% market fee${DEAL.registered ? ", and part of it keeps Grant Music running" : ""}.` : ""))}
     ${card("✓", "Recorded by people", "AI-generated music isn't welcome here. Every song shows how it was made: recorded completely by people, or by people assisted with AI, in the artist's own words. You sign it yourself, on chain.")}
     ${card("≡", "The match, for everyone to see", "Your ISRC codes are checked against the public streaming record, so listeners can see it's the same music you have on Spotify and Apple Music.")}
     ${card("✎", "Your lyrics, your words", "Add your lyrics and the story behind each song yourself. Nobody charges you to show your own words next to your own music.")}
@@ -1953,7 +2006,7 @@ function route(keep) {
     document.body.insertAdjacentHTML("beforeend", `<a class="embed-brand" target="_blank" rel="noopener" href="${esc(location.pathname + location.hash)}"><img class="s-mark" src="icons/grant-g.svg" alt=""><b>Grant Music</b> ↗</a>`);
   }
   try { await load(); } catch (e) { view().innerHTML = `<p class="muted">Couldn't read the XPR Network right now (${esc(e.message)}). Try again in a minute.</p>`; return; }
-  CHAIN.ready = loadLedger();
+  CHAIN.ready = Promise.all([loadLedger(), loadDeal()]);
   window.addEventListener("hashchange", () => route());
   route();
   if (typeof loadOwned === "function" && me()) loadOwned();

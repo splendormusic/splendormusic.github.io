@@ -13,8 +13,8 @@ Lachlan Grant Splendor, an independent folk-rock artist from Bargara, Queensland
 - **Own it, keep it:** collect a song in one tap with WebAuth, save the songs you own for offline listening,
   and download the file any time.
 - **My Corner:** your profile, Top 8 and a poster wall of every NFT you hold.
-- **The playlisting economy (proposed):** artists keep 80% through their Passport split; 20% flows back to the
-  curators and sharers who brought the song to a new fan.
+- **The playlisting economy:** artists keep 80% through their Passport split (they choose the share); the other 20%
+  goes half to whoever made the playlist and half to whoever shared the link, in the same transaction.
 
 ## Trust
 

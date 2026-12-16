@@ -899,6 +899,28 @@ pre.memo{white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height
 .rv-reps{margin:10px 0;padding:10px 14px;border-radius:10px;border:1px solid rgba(251,113,133,.35);background:rgba(251,113,133,.05)}
 .report-btn{font-size:12px}
 
+/* collect window: the whole split, fees included, visible without scrolling (v0.15.0) */
+#c-plan .legs { gap: 4px; }
+#c-plan .leg { padding: 5px 10px; }
+#c-plan .leg .sup { padding-top: 3px; padding-bottom: 3px; white-space: nowrap; }
+#c-plan .leg > b { white-space: nowrap; }
+#c-plan .note { padding: 9px 12px; font-size: 13px; }
+.sup.plain { padding-left: 11px; }
+.modal:has(#c-plan) { width: min(500px, 100%); max-height: min(800px, 92vh); }
+#c-plan .mono { overflow-wrap: anywhere; }
+@media (max-width: 480px) {            /* phones: who it's for sits under the name, the amount never gets cut off */
+  #c-plan .leg { grid-template-columns: 12px minmax(0, 1fr) auto; row-gap: 1px; }
+  #c-plan .leg .sw { grid-row: 1 / 3; }
+  #c-plan .leg .sup { grid-column: 2; grid-row: 1; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #c-plan .leg .r { grid-column: 2; grid-row: 2; padding-left: 4px; font-size: 12px; }
+  #c-plan .leg > b { grid-column: 3; grid-row: 1 / 3; font-size: 12px; }
+  #c-plan .leg { gap: 1px 8px; }
+  #c-plan .leg .sup { font-size: 12px; gap: 5px; padding-right: 8px; }
+  #c-plan .leg .sup .av { width: 20px; height: 20px; }
+  .modal .m-foot { gap: 8px; }
+  .modal .m-foot .btn { padding-left: 14px; padding-right: 14px; font-size: 13.5px; }
+}
+
 /* header name (16 Dec 2026, his note: no grey box round the logo, fresh white on black): one line, one size, pure white */
 .top .brand{gap:13px}
 .top .s-mark{height:44px;width:44px}
