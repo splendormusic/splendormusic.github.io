@@ -604,29 +604,34 @@ function accountMenu() {
 
 /* ---------- Discover ---------- */
 function home() {
-  const minted = TRACKS.reduce((n, t) => n + (t.issued || 0), 0);
   const recRels = [...new Set(recentTracks().map(t => t.key))].map(k => relByKey.get(k)).filter(Boolean).slice(0, 6);
   const rising = ARTISTS.slice().sort((a, b) => a.collected - b.collected).slice(0, 6);
   const gc = new Map();
   TRACKS.forEach(t => String(t.d.genre || "").split(/[|,]/).map(g => g.trim()).filter(g => g && g.length < 24).forEach(g => gc.set(g, (gc.get(g) || 0) + 1)));
   const genres = [...gc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
   view().innerHTML = `
-    <section class="hero"><div class="eyebrow">Grant Music</div>
-      <h1>Hear it. Own it. Pass it on.</h1>
-      <p class="hero-sub">Music you keep, from artists you pay directly.</p>
-      <div class="verified-line"><span>✓</span> Every artist here is ID-verified, every release is signed for by its artist on chain, and every song shows how it was made.</div>
-      <p>Every song comes with its Music Passport: who made it, who owns it, who gets paid. Artists release on Vibrr, you listen here, and when you share it, everyone who helped earns.</p>
-      <div class="stats"><div class="stat"><b>${RELEASES.length}</b><span>${RELEASES.length === 1 ? "release" : "releases"}</span></div><div class="stat"><b>${TRACKS.length}</b><span>${TRACKS.length === 1 ? "song" : "songs"}</span></div><div class="stat"><b>${ARTISTS.length}</b><span>${ARTISTS.length === 1 ? "artist" : "artists"}</span></div><div class="stat"><b>${minted.toLocaleString()}</b><span>copies collected</span></div></div></section>
+    <section class="hero home-hero">
+      <h1><span>Hear it.</span> <span>Own it.</span> <span>Pass it on.</span></h1>
+      <p class="hero-sub">Listen free. Buy songs straight from the artist. They're yours to keep.</p>
+      <div class="hero-go">${RELEASES[0] ? `<button class="btn big" data-playrel="${esc(RELEASES[0].key)}">&#9654; Start listening</button>` : ""}<button class="btn ghost big" id="home-how">How it works</button></div></section>
     ${recRels.length ? `<div class="row-head"><h2>Jump back in</h2></div><div class="grid">${recRels.map(relCard).join("")}</div>` : ""}
     <div class="row-head"><h2>Latest releases</h2><span class="muted">${plural(RELEASES.length, "release")}</span></div>
     <div class="chips" id="genres"><button class="chip on" data-g="">All</button>${genres.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
     <div class="grid" id="latest">${RELEASES.map(relCard).join("")}</div>
+    <div class="row-head" id="how"><h2>How it works</h2></div>
+    <div class="how3 home-how">
+      <div class="panel"><h3>Hear it</h3><p>Play full songs free, or put on <a href="#/radio">the radio</a>.</p></div>
+      <div class="panel"><h3>Own it</h3><p>Buy a copy to keep. You pay the artist directly.</p></div>
+      <div class="panel"><h3>Pass it on</h3><p>Share a song or make <a href="#/playlists">a playlist</a>. When it sells, you earn too.</p></div>
+    </div>
+    <p class="home-trust"><span>✓</span> Every artist is ID-verified, and every song shows how it was made. <a href="#/trust">Trust &amp; safety</a></p>
     <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Come join me on chain</h2><div class="muted">I'm Lachlan, the first artist on Grant Music. Release on Vibrr, sign how your music was made, and you're live straight away.</div></div><span class="btn">Bring your music</span></a>
     <div class="row-head"><h2>Artists to discover</h2><a class="muted" href="#/artists">All artists</a></div>
     <div class="grid">${rising.map(artistCard).join("")}</div>
     ${typeof radioStations === "function" ? `<div class="row-head"><h2>Grant Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
     <a class="econ-banner" href="#/playlists"><div><div class="eyebrow">For curators</div><h2>Good taste pays</h2><div class="muted">Build playlists, answer the weekly brief, and earn when listeners collect the songs you found.</div></div><span class="btn">Become a curator</span></a>
     <div class="foot">Grant Music · concept and product design by Lachlan Grant Splendor · live data from the XPR Network · <a href="#/trust" style="color:var(--accent)">Trust &amp; safety</a></div>`;
+  $("#home-how").onclick = () => $("#how").scrollIntoView({ behavior: "smooth", block: "center" });
   $$("#genres [data-g]").forEach(b => b.onclick = () => {
     $$("#genres .chip").forEach(c => c.classList.toggle("on", c === b));
     const g = b.dataset.g.toLowerCase();
