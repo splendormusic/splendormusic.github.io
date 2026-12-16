@@ -1,4 +1,4 @@
-/* Splendor Music: artist profiles (v0.8, 24 Nov 2026).
+/* Grant Music: artist profiles (v0.8, 24 Nov 2026).
    What an artist shows on their page beyond the chain: bio, photos, links, Artist Pick, videos, lyrics and the story behind
    each song, and the releases that aren't minted yet (fans can ask for them). Keyed by the artist name used on chain.
    Artists edit their own page in the app (Edit artist page): saved on their device and shown straight away.
@@ -39,7 +39,7 @@ From the desert to the water, Splendor is about reclaiming the soul from false r
     ],
     pick: { release: "The Choice Is Yours", note: "My 2018 album, now collectable with its full Music Passport. Every song is yours to keep." },
     releaseDates: { "The Choice Is Yours": "2018-11-30", "The Drifting EP": "2014-01-15" },
-    // test mints (every copy already burned): hidden from Splendor Music until the music is minted properly
+    // test mints (every copy already burned): hidden from Grant Music until the music is minted properly
     hiddenCollections: ["lachlangrant", "grantrecords", "psychicmusic"],
     // released everywhere but not minted on Vibrr yet: fans can ask for them (dates + covers from Apple Music)
     notYet: [
@@ -75,11 +75,11 @@ const STREAMING = ["spotify", "apple", "bandcamp", "soundcloud"];   // shown as 
 
 /* SPLENDOR-APPROVED MUSIC ONLY (his calls, 12 Dec 2026). Minted on Vibrr is not enough to appear here. The process runs on chain
    (splendor.js): the artist signs a declaration from their own wallet (own work + how it was made), Lachlan listens and signs
-   "Splendor approved" from @splendor, and only then does it show anywhere on Splendor Music. Releases by @splendor itself are
+   "Splendor approved" from @splendor, and only then does it show anywhere on Grant Music. Releases by @splendor itself are
    live as soon as their declaration is signed.
    This list is the manual layer on top: collections approved before the on-chain process existed. */
 const SPLENDOR_APPROVED = {
   collections: {
-    "choiceisyour": "The Choice Is Yours, Lachlan Grant Splendor (the first release on Splendor Music)."
+    "choiceisyour": "The Choice Is Yours, Lachlan Grant Splendor (the first release on Grant Music)."
   }
 };

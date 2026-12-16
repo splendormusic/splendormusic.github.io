@@ -657,11 +657,11 @@ body.np-open{overflow:hidden}
 #np-title{font-size:40px;line-height:1.1}
 .slot b,.ah-stats b{font-family:var(--ui);font-weight:700}
 /* Splendor logo around the site */
-.load-logo{display:block;width:150px;margin:0 auto 18px;opacity:.9;animation:breathe 2.4s ease-in-out infinite}
+.load-logo{display:block;width:62px;margin:0 auto 18px;opacity:.9;animation:breathe 2.4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45;transform:scale(.98)}}
-.hero::before{background-image:url("img/splendor-lockup.png");width:380px;height:390px;right:10px;top:50%;transform:translateY(-50%);opacity:.1}
-.manifesto::before{background-image:url("img/splendor-lockup.png");width:360px;height:370px;right:10px;top:50%;transform:translateY(-50%);opacity:.08}
-.foot::before{content:"";display:block;width:120px;height:124px;margin:0 auto 14px;background:url("img/splendor-lockup.png") center/contain no-repeat;opacity:.55}
+.hero::before{background-image:url("img/pisces-white.png");width:380px;height:390px;right:10px;top:50%;transform:translateY(-50%);opacity:.1}
+.manifesto::before{background-image:url("img/pisces-white.png");width:360px;height:370px;right:10px;top:50%;transform:translateY(-50%);opacity:.08}
+.foot::before{content:"";display:block;width:120px;height:124px;margin:0 auto 14px;background:url("img/pisces-white.png") center/contain no-repeat;opacity:.55}
 .p-open{background:#15151a url("icons/s-mark.png") center/30% no-repeat}
 .slot{background:url("icons/s-mark.png") center/26% no-repeat,linear-gradient(150deg,rgba(64,72,152,.18),rgba(255,255,255,.015))}
 .slot b{position:relative;text-shadow:0 2px 12px rgba(0,0,0,.6)}
@@ -771,7 +771,7 @@ body.np-open{overflow:hidden}
 .brief h2,.econ-banner h2{font-family:var(--display);font-weight:400;letter-spacing:.04em;line-height:1.05}
 .brief h2{font-size:44px}.econ-banner h2{font-size:32px}
 /* the Splendor logo on a vinyl record, straight and faded behind the headlines */
-.hero::before,.manifesto::before{background:url("img/splendor-vinyl.webp") center/contain no-repeat;width:440px;height:440px;right:-70px;top:50%;transform:translateY(-50%);opacity:.16}
+.hero::before,.manifesto::before{background:url("img/grant-vinyl.jpg") center/contain no-repeat;border-radius:50%;width:440px;height:440px;right:-70px;top:50%;transform:translateY(-50%);opacity:.16}
 .hero,.manifesto{min-height:300px}
 /* in-page Back link at the top of detail pages */
 .crumb{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;padding:7px 14px 7px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--text);font-weight:600;font-size:14px;position:relative;z-index:3}

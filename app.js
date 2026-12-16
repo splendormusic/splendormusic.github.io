@@ -1,6 +1,6 @@
-/* Splendor Music: v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Splendor-approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
-   playlisting economy). "Mint on Vibrr. Listen, share and earn on Splendor Music."
+   playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
    "vibrrsplit" (registered splits + every payout) via Hyperion, AtomicMarket resales, XPR profiles (eosio.proton).
    Read-only: no wallet keys, no payments. Every value from the chain is treated as untrusted text (escaped). */
@@ -142,11 +142,11 @@ async function load() {
   if (typeof SPL !== "undefined") SPL.everything = all.slice();   // every mint, verified or not: for the copy check (splendor.js)
   await loadKyc(new Set(all.map(t => t.collection?.author).filter(Boolean)));
   if (KYC.checked) all = all.filter(t => KYC.ok.has(t.collection?.author));
-  // releases an artist has hidden (test mints etc.): gone from Splendor Music
+  // releases an artist has hidden (test mints etc.): gone from Grant Music
   const hidden = new Set(Object.values(typeof ARTIST_PROFILES !== "undefined" ? ARTIST_PROFILES : {}).flatMap(p => p.hiddenCollections || []));
   Object.keys(localStorage).filter(k => k.startsWith("profile:")).forEach(k => (store.get(k, {})?.hiddenCollections || []).forEach(c => hidden.add(c)));
   all = all.filter(t => !hidden.has(t.collection?.collection_name));
-  // Splendor-approved releases only (his calls 12 Dec 2026): the artist signs a declaration on chain, Lachlan listens and
+  // Approved releases only (his calls 12 Dec 2026): the artist signs a declaration on chain, Lachlan listens and
   // approves on chain (splendor.js). Curation not loaded = nothing shows (never everything).
   if (typeof SPL !== "undefined") SPL.pool = all.slice();      // every verified release, for Submit + Review
   await spl;
@@ -492,7 +492,7 @@ function shareModal(title, url, note = "") {
       </div>
       <label>Embed a player on your website<textarea readonly rows="3" class="mono" style="font-size:12px">${esc(code)}</textarea></label>
       <div class="actions" style="margin:0"><button class="btn ghost sm" id="sh-embed">Copy embed code</button><a class="btn ghost sm" target="_blank" rel="noopener" href="${esc(embedUrl)}">Preview the player ↗</a></div>
-      ${local ? `<p class="muted small" style="margin:0">Running on this Mac for now: links and embeds work for other people once Splendor Music is online (the hosting step).</p>` : ""}
+      ${local ? `<p class="muted small" style="margin:0">Running on this Mac for now: links and embeds work for other people once Grant Music is online (the hosting step).</p>` : ""}
     </div>`, "wide");
   $("#sh-copy", m).onclick = () => copy(url, "Link copied");
   if ($("#sh-via", m)) $("#sh-via", m).onclick = () => copy(withVia(url, me()), "Your curator link is copied");
@@ -611,7 +611,7 @@ function home() {
   TRACKS.forEach(t => String(t.d.genre || "").split(/[|,]/).map(g => g.trim()).filter(g => g && g.length < 24).forEach(g => gc.set(g, (gc.get(g) || 0) + 1)));
   const genres = [...gc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
   view().innerHTML = `
-    <section class="hero"><div class="eyebrow">Splendor Music</div>
+    <section class="hero"><div class="eyebrow">Grant Music</div>
       <h1>Hear it. Own it. Pass it on.</h1>
       <p class="hero-sub">Music you keep, from artists you pay directly.</p>
       <div class="verified-line"><span>✓</span> Every artist here is ID-verified, every release is signed for by its artist on chain, and every song shows how it was made.</div>
@@ -621,12 +621,12 @@ function home() {
     <div class="row-head"><h2>Latest releases</h2><span class="muted">${plural(RELEASES.length, "release")}</span></div>
     <div class="chips" id="genres"><button class="chip on" data-g="">All</button>${genres.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
     <div class="grid" id="latest">${RELEASES.map(relCard).join("")}</div>
-    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Come join me on chain</h2><div class="muted">I'm Lachlan, the first artist on Splendor Music. Release on Vibrr, sign how your music was made, and you're live straight away.</div></div><span class="btn">Bring your music</span></a>
+    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Come join me on chain</h2><div class="muted">I'm Lachlan, the first artist on Grant Music. Release on Vibrr, sign how your music was made, and you're live straight away.</div></div><span class="btn">Bring your music</span></a>
     <div class="row-head"><h2>Artists to discover</h2><a class="muted" href="#/artists">All artists</a></div>
     <div class="grid">${rising.map(artistCard).join("")}</div>
-    ${typeof radioStations === "function" ? `<div class="row-head"><h2>Splendor Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
+    ${typeof radioStations === "function" ? `<div class="row-head"><h2>Grant Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
     <a class="econ-banner" href="#/playlists"><div><div class="eyebrow">For curators</div><h2>Good taste pays</h2><div class="muted">Build playlists, answer the weekly brief, and earn when listeners collect the songs you found.</div></div><span class="btn">Become a curator</span></a>
-    <div class="foot">Splendor Music · concept and product design by Lachlan Grant Splendor · live data from the XPR Network · <a href="#/trust" style="color:var(--accent)">Trust &amp; safety</a></div>`;
+    <div class="foot">Grant Music · concept and product design by Lachlan Grant Splendor · live data from the XPR Network · <a href="#/trust" style="color:var(--accent)">Trust &amp; safety</a></div>`;
   $$("#genres [data-g]").forEach(b => b.onclick = () => {
     $$("#genres .chip").forEach(c => c.classList.toggle("on", c === b));
     const g = b.dataset.g.toLowerCase();
@@ -738,7 +738,7 @@ function artist(name) {
     <div><h2>Popular</h2><div class="tracks" data-list="popular" id="pop-list">${popular.slice(0, 5).map((t, i) => trackRow(t, i, { thumb: 1, meta: popMeta })).join("")}</div>
       ${popular.length > 5 ? `<button class="btn ghost sm" id="pop-more">Show 5 more</button>` : ""}</div>
     <div class="ah-side">${pickRel ? card(pickRel, "Artist Pick") : ""}${(() => {
-      // latest release on Splendor Music (a real release date beats a mint date)
+      // latest release on Grant Music (a real release date beats a mint date)
       const latest = rels.filter(relDateKnown)[0] || rels[0];
       return latest && latest !== pickRel ? card(latest, "Latest release") : "";
     })()}</div>
@@ -769,9 +769,9 @@ function artist(name) {
   $("#play-artist").onclick = () => playQueue(popular.length ? popular.concat(all.filter(t => !popular.includes(t))) : all, 0, a.name);
   $("#shuf-artist").onclick = () => playQueue(shuffled(all), 0, a.name);
   $("#follow").onclick = () => { const f = follows(), on = f.includes(a.name); store.set("follows", on ? f.filter(x => x !== a.name) : [...f, a.name]); toast(on ? `Unfollowed ${a.name}` : `Following ${a.name}`); route(true); };
-  $("#share-artist").onclick = () => shareModal(`${a.name} on Splendor Music`, location.href);
+  $("#share-artist").onclick = () => shareModal(`${a.name} on Grant Music`, location.href);
   $$("[data-ph]").forEach(b => b.onclick = () => lightbox(photos, +b.dataset.ph));
-  $$("[data-tool]").forEach(b => b.onclick = () => b.dataset.tool === "edit" ? editArtist(a.name) : b.dataset.tool === "songs" ? editArtist(a.name, all[0]?.id) : shareModal(`${a.name} on Splendor Music`, location.href));
+  $$("[data-tool]").forEach(b => b.onclick = () => b.dataset.tool === "edit" ? editArtist(a.name) : b.dataset.tool === "songs" ? editArtist(a.name, all[0]?.id) : shareModal(`${a.name} on Grant Music`, location.href));
   $$("[data-ask]").forEach(b => b.onclick = () => { const k = b.dataset.ask, l = store.get("asks", []), on = l.includes(k); store.set("asks", on ? l.filter(x => x !== k) : [...l, k]);
     b.textContent = on ? "Ask for it" : "✓ Asked"; b.classList.toggle("on", !on);
     if (!on) toast(`Asked ${a.name} for “${k.split("|")[1]}”. They'll see how many fans asked.`); });
@@ -967,7 +967,7 @@ async function release(key) {
     </div></section>`;
   $("#play-rel").onclick = () => playQueue(r.tracks); setAmbient(r.img);
   $("#shuf-rel").onclick = () => playQueue(shuffled(r.tracks));
-  $("#share").onclick = () => shareModal(`${r.title} by ${r.artist} on Splendor Music`, location.href);
+  $("#share").onclick = () => shareModal(`${r.title} by ${r.artist} on Grant Music`, location.href);
   if (typeof renderAlbumOffer === "function") renderAlbumOffer(r);
   const counts = new Map();
   try {
@@ -1084,7 +1084,7 @@ async function passportPage(id) {
         <div class="owner"><div class="sym">©</div><div class="what">The song (composition)</div><div class="who">${esc(cl.who || "Not declared")}</div><div class="yr">${cl.year ? "since " + esc(cl.year) : ""}</div></div>
       </div>
       <p class="muted small" style="margin:12px 0 0">Owning a copy makes you a collector and supporter. The copyrights stay with the owners above.</p>
-      <div class="licence-note"><b>Want to use this song?</b> For a film, ad, game, video, remix, sample or cover, ask ${esc(t.artist)} first. Licensing requests through Splendor Music are coming.</div>
+      <div class="licence-note"><b>Want to use this song?</b> For a film, ad, game, video, remix, sample or cover, ask ${esc(t.artist)} first. Licensing requests through Grant Music are coming.</div>
     </div>
     <div class="panel"><h2>Who made it</h2>
       ${credits.length ? `<div class="credits">${credits.map(c => `<div class="role">${esc(c.role || "Credit")}</div><div class="who">${esc(c.who)}</div>`).join("")}</div>` : `<p class="muted">No credits listed yet.</p>`}
@@ -1170,7 +1170,7 @@ function library() {
     <div class="row-head"><h2>Playlists</h2><button class="btn sm" id="new-pl">+ New playlist</button></div>
     <div class="grid">${plCard(PL.get("liked"))}${pls.map(plCard).join("")}<button class="card new" id="new-pl2"><span>+</span>Create playlist</button></div>
     ${typeof libraryExtras === "function" ? libraryExtras() : ""}
-    <a class="econ-banner" href="#" id="get-app" style="margin-top:30px"><div><div class="eyebrow">Splendor Music app</div><h2>Listen offline</h2><div class="muted">Add Splendor Music to your phone. The music you own plays anywhere, even with no signal.</div></div><span class="btn">Set it up</span></a>
+    <a class="econ-banner" href="#" id="get-app" style="margin-top:30px"><div><div class="eyebrow">Grant Music app</div><h2>Listen offline</h2><div class="muted">Add Grant Music to your phone. The music you own plays anywhere, even with no signal.</div></div><span class="btn">Set it up</span></a>
     <div class="row-head"><h2>Recently played</h2></div>
     ${rec.length ? `${listHead()}<div class="tracks" data-list="recent">${rec.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1 })).join("")}</div>` : `<p class="muted">Nothing played yet.</p>`}`;
   const mk = () => { const pl = PL.create(`My Playlist #${PL.all().length + 1}`); location.hash = "#/pl/" + pl.id + "/edit"; };
@@ -1194,12 +1194,12 @@ function getApp(reason = "") {
   const pf = platform();
   if (isStandalone()) { toast("You're already in the app ✓"); return; }
   const steps = {
-    "ios-safari": [["⬆︎", "Tap Share", "The square with an arrow. On newer iPhones it's inside the ••• button at the bottom right."], ["＋", "Tap “Add to Home Screen”", "Scroll down the list if you can't see it."], ["✓", "Tap “Add”", "Splendor Music is now on your home screen, like any app."]],
-    "ios-other": [["⬆︎", "Tap Share", "Top right, next to the address bar."], ["＋", "Tap “Add to Home Screen”", ""], ["✓", "Tap “Add”", "Splendor Music is now on your home screen."]],
-    android: [["⋮", "Tap the menu", "Top right of Chrome."], ["＋", "Tap “Install app”", "Or “Add to Home screen”."], ["✓", "Tap “Install”", "Splendor Music is now with your other apps."]],
-    desktop: [["⤓", "Click the install icon", "At the right end of Chrome's address bar."], ["✓", "Click “Install”", "Splendor Music opens in its own window."]]
+    "ios-safari": [["⬆︎", "Tap Share", "The square with an arrow. On newer iPhones it's inside the ••• button at the bottom right."], ["＋", "Tap “Add to Home Screen”", "Scroll down the list if you can't see it."], ["✓", "Tap “Add”", "Grant Music is now on your home screen, like any app."]],
+    "ios-other": [["⬆︎", "Tap Share", "Top right, next to the address bar."], ["＋", "Tap “Add to Home Screen”", ""], ["✓", "Tap “Add”", "Grant Music is now on your home screen."]],
+    android: [["⋮", "Tap the menu", "Top right of Chrome."], ["＋", "Tap “Install app”", "Or “Add to Home screen”."], ["✓", "Tap “Install”", "Grant Music is now with your other apps."]],
+    desktop: [["⤓", "Click the install icon", "At the right end of Chrome's address bar."], ["✓", "Click “Install”", "Grant Music opens in its own window."]]
   }[pf];
-  modal(`<div class="m-head"><div><h3>Get the Splendor Music app</h3><div class="muted small">${esc(reason || "Free, no app store, 10 seconds.")}</div></div><button class="x" data-mclose>&times;</button></div>
+  modal(`<div class="m-head"><div><h3>Get the Grant Music app</h3><div class="muted small">${esc(reason || "Free, no app store, 10 seconds.")}</div></div><button class="x" data-mclose>&times;</button></div>
     <div class="m-body">
       <div class="steps-big">${steps.map(([i, t, s], n) => `<div class="sb"><span class="sb-i">${i}</span><span><b>${n + 1}. ${t}</b>${s ? `<small>${s}</small>` : ""}</span></div>`).join("")}</div>
       <p class="muted small" style="margin:0">Why install? It opens full screen like a normal app, the music you own plays offline, and your phone won't clear your offline songs. No app store means the artist keeps their full share.</p>
@@ -1210,7 +1210,7 @@ function hideAppBanner() { $(".app-banner")?.remove(); }
 function appBanner() {
   if (EMBED || isStandalone() || platform() === "desktop" || $(".app-banner")) return;
   if (Date.now() - (store.get("appNag", 0) || 0) < 3 * 864e5) return;      // at most every 3 days
-  document.body.insertAdjacentHTML("beforeend", `<div class="app-banner"><img src="icons/icon-192.png" alt=""><div><b>Splendor Music app</b><small>Free · offline music · 2 taps</small></div><button class="btn sm" id="ab-get">Get it</button><button class="x" id="ab-x" title="Not now">&times;</button></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="app-banner"><img src="icons/icon-192.png" alt=""><div><b>Grant Music app</b><small>Free · offline music · 2 taps</small></div><button class="btn sm" id="ab-get">Get it</button><button class="x" id="ab-x" title="Not now">&times;</button></div>`);
   $("#ab-get").onclick = () => { hideAppBanner(); getApp(); };
   $("#ab-x").onclick = () => { store.set("appNag", Date.now()); hideAppBanner(); };
 }
@@ -1295,7 +1295,7 @@ function sharePlaylist(p) {
   if (m && p.curator && p.curator !== m && !via.includes(m)) via.push(m);
   via = via.slice(-PIPE.hops);
   const url = `${location.origin}${location.pathname}#/p/${b64e(JSON.stringify({ n: p.name, d: p.desc || "", i: p.ids, c: curator, v: via }))}`;
-  shareModal(`${p.name}: a playlist on Splendor Music`, url, m ? `This link carries the chain: curated by <b>${esc(curator)}</b>${via.length ? `, passed on by ${via.map(esc).join(" → ")}` : ""}. Share your curator link (below) and you're the one credited: when someone collects a song through it, you get the share that song's artist chose.`
+  shareModal(`${p.name}: a playlist on Grant Music`, url, m ? `This link carries the chain: curated by <b>${esc(curator)}</b>${via.length ? `, passed on by ${via.map(esc).join(" → ")}` : ""}. Share your curator link (below) and you're the one credited: when someone collects a song through it, you get the share that song's artist chose.`
     : `Sign in with WebAuth before sharing so your curator link can credit you.`);
 }
 function sharedView(raw) {
@@ -1309,7 +1309,7 @@ function sharedView(raw) {
       <div class="muted small">${curator ? `Curated by ${acctLink(curator)}` : "Shared with you"}${via.length ? ` · passed on by ${via.map(v => acctLink(v)).join(" → ")}` : ""} · ${plural(tracks.length, "song")}</div>
       <div class="actions"><button class="btn big" id="sh-play">&#9654; Play</button><button class="btn ghost" id="sh-shuf">&#8644; Shuffle</button><button class="btn ghost" id="sh-save">+ Save to my library</button><button class="btn ghost" id="sh-pass">Pass it on</button></div></div></section>
     ${listHead()}<div class="tracks" data-list="shared">${tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1 })).join("")}</div>
-    ${curator ? `<div class="note">If this came to you through someone's curator link, collecting a song here pays them the share that song's artist chose (Splendor's standard is <b>20%</b>), in the same transaction. The rest goes to the artist's Passport split. <a href="#/playlists/economy" style="color:var(--accent)">The playlisting economy</a></div>` : ""}`;
+    ${curator ? `<div class="note">If this came to you through someone's curator link, collecting a song here pays them the share that song's artist chose (Grant Music's standard is <b>20%</b>), in the same transaction. The rest goes to the artist's Passport split. <a href="#/playlists/economy" style="color:var(--accent)">The playlisting economy</a></div>` : ""}`;
   if (tracks[0]) setAmbient(tracks[0].img);
   $("#sh-play").onclick = () => playQueue(tracks); $("#sh-shuf").onclick = () => playQueue(shuffled(tracks));
   $("#sh-save").onclick = () => { const pl = PL.create(name, tracks.map(t => t.id), { desc, curator: curator || undefined, via }); toast(`Saved “${pl.name}” to your library`); location.hash = "#/pl/" + pl.id; };
@@ -1460,7 +1460,7 @@ async function corner(acc) {
     arranging = false; $("#w-arrange").textContent = "Arrange wall"; $("#w-arrange").className = "btn ghost sm";
     persist(); sortGroups(); draw(); toast("Wall saved");
   };
-  $("#c-share").onclick = () => shareModal(`${prof.name || acc}'s corner on Splendor Music`, location.href);
+  $("#c-share").onclick = () => shareModal(`${prof.name || acc}'s corner on Grant Music`, location.href);
   if (isMe) $("#c-edit").onclick = () => editCorner(acc, wallGroups(assets, true));
   hydrate(view());
 }
@@ -1544,7 +1544,7 @@ async function economy(el) {
   const proof = [...CHAIN.collects.entries()].flatMap(([tid, l]) => l.map(c => ({ ...c, t: byId.get(tid) }))).filter(c => c.t).sort((a, b) => b.outs.length - a.outs.length)[0];
   const songs = TRACKS.slice().sort((a, b) => (a.artist + a.title).localeCompare(b.artist + b.title));
   el.innerHTML = `
-  <div class="panel" style="padding:26px 28px"><p style="font-size:17px;margin:0 0 10px;color:#dcd8ea">Mint on Vibrr. Listen and share on Splendor Music. We're in the age of turning our social, digital interactions into ways to hold each other up, while AI helps all of us expand what we're aware of. Playlists are word of mouth. Here, word of mouth pays.</p>
+  <div class="panel" style="padding:26px 28px"><p style="font-size:17px;margin:0 0 10px;color:#dcd8ea">Mint on Vibrr. Listen and share on Grant Music. We're in the age of turning our social, digital interactions into ways to hold each other up, while AI helps all of us expand what we're aware of. Playlists are word of mouth. Here, word of mouth pays.</p>
     <p class="muted" style="font-size:15px;margin:0">Artists opt in and choose the share. Say they keep 80% through their Music Passport split: the other 20% flows back down the pipeline to the people who helped the song get there: the curator who made the playlist, and every person who passed it on. Share for share, like Facebook back in 2019, except this time the people sharing get paid too.</p></div>
   <div class="steps">
     <div class="step"><span class="k">01</span><b>Artists mint</b><p>Release on Vibrr with a Music Passport: credits, copyright, permissions, and a payment split enforced on chain.</p></div>
@@ -1575,11 +1575,11 @@ async function economy(el) {
     <div class="panel"><h2>A discovery engine for artists</h2>
       <p>Playlists become the map of how music travels. Artists see which curators and which shares brought them new collectors, and can follow and reward them. Curators build a public record of the artists they found early. Listeners find new music through people they trust, not an algorithm.</p>
       <h3 style="margin-top:16px">Why this can run on XPR today</h3>
-      <p class="muted"><b>Live since 12 December 2026:</b> Vibrr's split contract pays a curator in the same transaction as the collect (memo <span class="mono">mint,&lt;song&gt;,via:&lt;curator&gt;</span>). Each artist chooses their share, song by song and album by album (0 to 50%; Splendor's standard is 20%), and the curator and the buyer both need XPR's identity check, so nobody can pay themselves. Today one curator is paid per collect; the longer share chain in these rules is the next step.</p>
+      <p class="muted"><b>Live since 12 December 2026:</b> Vibrr's split contract pays a curator in the same transaction as the collect (memo <span class="mono">mint,&lt;song&gt;,via:&lt;curator&gt;</span>). Each artist chooses their share, song by song and album by album (0 to 50%; Grant Music's standard is 20%), and the curator and the buyer both need XPR's identity check, so nobody can pay themselves. Today one curator is paid per collect; the longer share chain in these rules is the next step.</p>
       ${proof ? `<div class="proof"><img src="${esc(ipfs(proof.t.img))}" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover"><div>Proof the rails work: on ${date(proof.time)}, ${acctLink(proof.buyer)} collected <a href="#/passport/${enc(proof.t.id)}"><b>${esc(proof.t.title)}</b></a> for ${num(proof.paid.n)} ${esc(proof.paid.sym)}, and the contract made <b>${proof.outs.length} payouts</b> in that same transaction. <a target="_blank" rel="noopener" href="${EXPLORER}/transaction/${enc(proof.trx)}" style="color:var(--accent)">See it on chain ↗</a></div></div>` : ""}
     </div>
   </div>
-  <div class="note">This page shows the maths for the full share chain. What's live today is one curator per collect, paid by Vibrr's split contract. Splendor Music never holds money.</div>`;
+  <div class="note">This page shows the maths for the full share chain. What's live today is one curator per collect, paid by Vibrr's split contract. Grant Music never holds money.</div>`;
   const sharers = ["sharer1", "sharer2"]; let direct = false;
   const drawChain = () => {
     $("#s-chain").innerHTML = sharers.map((s, i) => `<div class="row"><span class="mono muted" style="width:22px">${i + 1}</span><input data-si="${i}" value="${esc(s)}" maxlength="12"><button class="ic" data-sx="${i}" title="Remove">&#10005;</button></div>`).join("") || `<span class="muted small">Nobody passed it on: the curator shared it straight to the buyer.</span>`;
@@ -1610,7 +1610,7 @@ async function economy(el) {
 }
 
 /* ---------- Playlists tab: curators, the weekly brief, Featured spots (his design, 24 Nov 2026) ----------
-   Splendor Radio = editorial (SI picks from artist submissions). Playlists = where curators live.
+   Grant Radio = editorial (SI picks from artist submissions). Playlists = where curators live.
    Curators answer a weekly BRIEF; the best entries get the call-up: a Featured spot + a guest slot on a station.
    Nobody can buy a spot. Prototype: entries live in this browser until there's a shared playlist registry. */
 const BRIEF = { id: "brief-1", no: 1, title: "Salt Air Sunday", min: 10, max: 20, perArtist: 2,
@@ -1653,7 +1653,7 @@ function briefRules() {
     <div class="m-body"><p style="margin:0">Every entry is scored with the same published rules. Money is never part of it.</p>
       <div class="legs">${[["Fits the brief", 30, "the songs' genres, moods and stories match the brief"], ["Discovery", 20, "artists still waiting to be found"], ["Variety", 15, `max ${BRIEF.perArtist} songs per artist`], ["Length", 15, `${BRIEF.min} to ${BRIEF.max} songs`], ["Flow", 10, "no back-to-back songs by the same artist (later: tempo, key and energy)"], ["Song details", 10, "credits, owners, permissions and pay shares filled in"]]
         .map(([k, w, s], i) => `<div class="leg"><span class="sw" style="background:${COLORS[i % COLORS.length]}"></span><b style="font-family:Inter;font-size:14px">${k}</b><span class="r">${s}</span><b>${w}%</b></div>`).join("")}</div>
-      <p class="muted small" style="margin:0">Then real listening decides between the best: people who play the playlist through, save it, and collect from it. The top entries get a Featured spot for two weeks and a guest slot on a Splendor Radio station.</p></div>
+      <p class="muted small" style="margin:0">Then real listening decides between the best: people who play the playlist through, save it, and collect from it. The top entries get a Featured spot for two weeks and a guest slot on a Grant Radio station.</p></div>
     <div class="m-foot"><button class="btn" data-mclose>Got it</button></div>`);
 }
 function curatorModal() {
@@ -1682,10 +1682,10 @@ function playlistsPage(focus) {
   <section class="brief">
     <div><span class="closes">Open · closes ${esc(closes)}</span><h2>${esc(BRIEF.title)}</h2>
       <p style="font-size:16px;color:#d8d1e3;margin:0">${esc(BRIEF.blurb)}</p>
-      <ul><li>${BRIEF.min} to ${BRIEF.max} songs from Splendor Music</li><li>Max ${BRIEF.perArtist} songs per artist</li><li>Mix in artists still waiting to be discovered</li><li>One entry per curator</li></ul>
+      <ul><li>${BRIEF.min} to ${BRIEF.max} songs from Grant Music</li><li>Max ${BRIEF.perArtist} songs per artist</li><li>Mix in artists still waiting to be discovered</li><li>One entry per curator</li></ul>
       <div class="actions">${entry ? `<a class="btn" href="#/pl/${enc(entry.id)}">Open your entry</a>` : `<button class="btn" id="brief-go">Start your entry</button>`}<button class="btn ghost" id="brief-rules">How entries are judged</button></div></div>
     <div class="prize">${entry ? `<b>Your entry · ${esc(entry.name)} · ${plural(entryTracks.length, "song")}</b>${scoreBlock(briefScore(entryTracks))}`
-      : `<b>The call-up</b><p class="muted" style="margin:0">The best entries win a Featured spot for two weeks and a guest slot on a Splendor Radio station, credited to you. Like a DJ getting the call-up because they've got the tunes the party wants: your playlist plays at the party, even when you're not there.</p>`}</div>
+      : `<b>The call-up</b><p class="muted" style="margin:0">The best entries win a Featured spot for two weeks and a guest slot on a Grant Radio station, credited to you. Like a DJ getting the call-up because they've got the tunes the party wants: your playlist plays at the party, even when you're not there.</p>`}</div>
   </section>
 
   <div class="row-head"><h2>Featured curators</h2><span class="muted small">12 spots · refreshed every fortnight · never sold</span></div>
@@ -1699,7 +1699,7 @@ function playlistsPage(focus) {
   <div class="row-head"><h2>How it works</h2></div>
   <div class="how3">
     <div class="panel"><h3>How playlists rise</h3><p class="muted" style="margin:0">Rankings use real listening: people who play your playlist through, save it, follow you, and collect songs from it. Finding artists early counts extra. Collecting through your own playlist, or the same accounts looping, doesn't count. Nobody can pay to move up.</p></div>
-    <div class="panel"><h3>Radio and Playlists</h3><p class="muted" style="margin:0">Splendor Radio is the editorial side: stations picked by open, published rules from music artists submit, like Spotify's own playlists. Playlists is where curators live: anyone can build, share and climb on their taste. Winning a brief puts your playlist on the radio too.</p></div>
+    <div class="panel"><h3>Radio and Playlists</h3><p class="muted" style="margin:0">Grant Radio is the editorial side: stations picked by open, published rules from music artists submit, like Spotify's own playlists. Playlists is where curators live: anyone can build, share and climb on their taste. Winning a brief puts your playlist on the radio too.</p></div>
     <div class="panel"><h3>Artists: pitch to curators</h3><p class="muted" style="margin:0">Coming soon: pitch your song to curators right here. Free, a few pitches a week, no paying for a spot. Curators earn when listeners collect the songs they picked, so a weak song costs them too.</p></div>
   </div>
 
@@ -1718,7 +1718,7 @@ function playlistsPage(focus) {
 }
 
 
-/* ---------- Trust & safety: how anyone can check Splendor Music is legit ---------- */
+/* ---------- Trust & safety: how anyone can check Grant Music is legit ---------- */
 VIEWS.trust = async () => {
   view().innerHTML = `<div class="loading">Checking the chain…</div>`;
   await CHAIN.ready;
@@ -1727,7 +1727,7 @@ VIEWS.trust = async () => {
   const row = (title, body) => `<div class="check-row"><span class="i">✓</span><span><b>${title}</b><span class="muted small">${body}</span></span></div>`;
   view().innerHTML = `
   <section class="manifesto" style="padding:36px"><div class="eyebrow">Trust &amp; safety</div><h1 style="font-size:42px">Don't trust us. Check us.</h1>
-    <p>Splendor Music never holds your keys or your money. Every sign-in and every payment happens in WebAuth, the same window you use on Metal X, and every collect is a public transaction anyone can look up.</p></section>
+    <p>Grant Music never holds your keys or your money. Every sign-in and every payment happens in WebAuth, the same window you use on Metal X, and every collect is a public transaction anyone can look up.</p></section>
   <div class="trust-grid">
     <div class="panel"><h2>Who's behind it</h2>
       <div class="contrib">${av("splendor", "md")}<span class="meta"><b>${esc(p.name || "Splendor")}${p.verified ? ` <span class="tick">✓</span>` : ""}</b><small>@splendor · ${p.kyc ? "KYC-verified XPR account (checked live just now)" : "XPR account"}</small></span><a class="pill" target="_blank" rel="noopener" href="${EXPLORER}/account/splendor">See on explorer ↗</a></div>
@@ -1735,10 +1735,10 @@ VIEWS.trust = async () => {
     <div class="panel"><h2>Check it yourself</h2>
       ${row("The WebAuth window tells the truth", "Before you approve, WebAuth shows the app name, the amount, who receives it (vibrrsplit, Vibrr's split contract) and the memo: mint,&lt;song&gt; for a song, with ,via:&lt;curator&gt; added when someone's link brought you, or album,&lt;number&gt; for a whole album. Nothing moves until you approve.")}
       ${row("Every collect is public", pr ? `Like this one: on ${date(pr.time)} @${esc(pr.buyer)} collected Pristine for ${num(pr.paid.n)} ${esc(pr.paid.sym)} and the split paid out in the same transaction. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/transaction/${enc(pr.trx)}">Look it up ↗</a>` : "Every payout is listed on the song's Music Passport with a link to the transaction.")}
-      ${row("Every release is declared on chain", `Artists sign how their music was made from their own wallet, and every decision Splendor makes is a public transaction from @${esc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/account/${enc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}">Check them ↗</a>`)}
+      ${row("Every release is declared on chain", `Artists sign how their music was made from their own wallet, and every decision Grant Music makes is a public transaction from @${esc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/account/${enc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}">Check them ↗</a>`)}
       ${row("Every song gets the same SI check", `The artist's signed declaration, the ISRC match and a copy check on every Passport, plus listener reports. The same for everyone. <a href="#/si" style="color:var(--accent)">How it works</a>`)}
       ${row("Your music is yours on chain", "Each copy you collect is an NFT in your own XPR account. It shows on Vibrr, explorers and any XPR app, not just here.")}
-      ${row("No passwords, no servers holding your data", "There's no Splendor Music account to hack. Your playlists and offline songs live on your device; what you own is read from the chain.")}
+      ${row("No passwords, no servers holding your data", "There's no Grant Music account to hack. Your playlists and offline songs live on your device; what you own is read from the chain.")}
       ${row("Open code (at launch)", "The whole app will be public on GitHub and the website is built straight from it, so anyone can read every line.")}</div>
   </div>
   <div class="trust-grid">
@@ -1747,7 +1747,7 @@ VIEWS.trust = async () => {
       <div class="k">Payments + splits</div><div class="v"><a class="mono" target="_blank" rel="noopener" href="${EXPLORER}/account/${SPLITTER}">${SPLITTER} ↗</a> Vibrr's split contract</div>
       <div class="k">Sign-in + signing</div><div class="v">WebAuth (Metallicus)</div></div></div>
     <div class="panel"><h2>App stores</h2>
-      <p class="muted small" style="margin-top:0">Splendor Music installs straight from its website, so the artist's share isn't cut. Google Play and the Microsoft Store can list web apps like this one too. Apple requires NFT sales inside App Store apps to go through its own in-app purchase, so an iPhone store version would be for listening, with collecting staying on the web.</p></div>
+      <p class="muted small" style="margin-top:0">Grant Music installs straight from its website, so the artist's share isn't cut. Google Play and the Microsoft Store can list web apps like this one too. Apple requires NFT sales inside App Store apps to go through its own in-app purchase, so an iPhone store version would be for listening, with collecting staying on the web.</p></div>
   </div>`;
   hydrate(view());
 };
@@ -1759,7 +1759,7 @@ function forArtists() {
   const lgs = "Lachlan Grant Splendor", prof = typeof profileOf === "function" ? profileOf(lgs) : {};
   view().innerHTML = `
   <section class="hero fa-hero"><div class="eyebrow">For artists</div><h1>Come join me on chain.</h1>
-    <p class="hero-sub">I'm Lachlan Grant Splendor, an independent folk-rock artist from Bargara, Queensland, and the first artist on Splendor Music.</p>
+    <p class="hero-sub">I'm Lachlan Grant Splendor, an independent folk-rock artist from Bargara, Queensland, and the first artist on Grant Music.</p>
     <p>My album is here, and the same songs, names and ISRC codes are on Spotify, Apple Music and everywhere else. Look me up and you'll see the match. That's the standard for every release here: real artists, real music, labelled honestly. Bring yours on chain and let's build this together.</p>
     <div class="actions"><a class="btn big" href="#/submit">Submit your music</a><a class="btn ghost" href="#/artist/${enc(lgs)}">${prof.avatar ? `<img src="${esc(imgUrl(prof.avatar))}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:-6px">` : ""}Hear my music</a></div></section>
   <div class="fa-grid">
@@ -1777,10 +1777,10 @@ function forArtists() {
     <div class="step"><span class="k">1</span><b>Release on Vibrr</b><p>Put your music out on <a href="https://vibrr.ai" target="_blank" rel="noopener" style="color:var(--accent)">Vibrr</a> with its Music Passport: credits, owners, who gets paid, and your ISRC codes if it's already out on streaming.</p></div>
     <div class="step"><span class="k">2</span><b>Sign your declaration</b><p>Sign in here with the same account and open <a href="#/submit" style="color:var(--accent)">Submit your music</a>. Say how it was recorded, completely by people or by people assisted with AI, and that it's your own work. You sign it from your own wallet, so it's on the record for good (0.0001 XPR, a fraction of a cent).</p></div>
     <div class="step"><span class="k">3</span><b>You're live</b><p>Straight away. Every song then gets the <a href="#/si" style="color:var(--accent)">SI check</a>, the same checks for everyone. If a listener reports a song, I listen.</p></div>
-    <div class="step"><span class="k">4</span><b>Make it yours</b><p>Tap Edit artist page for photos, bio, videos, links and lyrics, then put your Splendor Music link in your bios.</p></div>
+    <div class="step"><span class="k">4</span><b>Make it yours</b><p>Tap Edit artist page for photos, bio, videos, links and lyrics, then put your Grant Music link in your bios.</p></div>
   </div>
   <p class="muted small" style="margin-top:22px">Your privacy: your page shows your artist name, not your wallet. Questions? Message me on <a href="https://x.com/LachlanGrant90" target="_blank" rel="noopener" style="color:var(--accent)">X @LachlanGrant90</a>.</p>
-  <div class="foot">Splendor Music · concept and product design by Lachlan Grant Splendor</div>`;
+  <div class="foot">Grant Music · concept and product design by Lachlan Grant Splendor</div>`;
 }
 
 /* ---------- navigation that never loses you (his ask 24 Nov 2026) ----------
@@ -1815,7 +1815,7 @@ function pageTitle(p0) {
 function navChrome(p0) {
   const top = NAV.stack[NAV.stack.length - 1], t = pageTitle(p0);
   if (top && t) top.t = t;
-  document.title = t && p0 !== "home" ? `${t} · Splendor Music` : "Splendor Music";
+  document.title = t && p0 !== "home" ? `${t} · Grant Music` : "Grant Music";
   const prev = NAV.stack[NAV.stack.length - 2], b = $("#back-btn");
   const detail = !TABS.includes(p0) && !["playlists", "economy", "search"].includes(p0);
   let cr = view().querySelector(":scope > .crumb");
@@ -1945,7 +1945,7 @@ function route(keep) {
   $("#install-btn").onclick = () => getApp();
   if (EMBED) {   // embedded player on someone else's website
     document.body.classList.add("embed");
-    document.body.insertAdjacentHTML("beforeend", `<a class="embed-brand" target="_blank" rel="noopener" href="${esc(location.pathname + location.hash)}"><img class="s-mark" src="icons/s-mark.png" alt=""><b>Splendor</b>&nbsp;Music ↗</a>`);
+    document.body.insertAdjacentHTML("beforeend", `<a class="embed-brand" target="_blank" rel="noopener" href="${esc(location.pathname + location.hash)}"><img class="s-mark" src="icons/s-mark.png" alt=""><b>Grant</b>&nbsp;Music ↗</a>`);
   }
   try { await load(); } catch (e) { view().innerHTML = `<p class="muted">Couldn't read the XPR Network right now (${esc(e.message)}). Try again in a minute.</p>`; return; }
   CHAIN.ready = loadLedger();

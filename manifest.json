@@ -1,7 +1,7 @@
 {
-  "name": "Splendor Music",
-  "short_name": "Splendor",
-  "description": "Listen, collect and share music NFTs on the XPR Network. Mint on Vibrr, listen and share on Splendor Music.",
+  "name": "Grant Music",
+  "short_name": "Grant Music",
+  "description": "Listen, collect and share music NFTs on the XPR Network. Mint on Vibrr, listen and share on Grant Music.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

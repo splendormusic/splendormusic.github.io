@@ -1,8 +1,8 @@
-/* Splendor Music: WebAuth sign-in, what you own, collecting in-app, offline songs and downloads (v0.14.0).
+/* Grant Music: WebAuth sign-in, what you own, collecting in-app, offline songs and downloads (v0.14.0).
    Collecting = the same on-chain flow Vibrr uses: you send the song's exact on-chain price to Vibrr's split contract with the memo
    "mint,<template>" (or "mint,<template>,via:<curator>", or "album,<bundle>" for a whole album), and in that one transaction
    it pays the artist's split (and any curator) and mints a fresh copy to you.
-   You approve the exact transfer in WebAuth; Splendor Music never holds money or keys. */
+   You approve the exact transfer in WebAuth; Grant Music never holds money or keys. */
 "use strict";
 const SDK_URL = "https://cdn.jsdelivr.net/npm/@proton/web-sdk@5.1.0/lib/proton-web-sdk.bundle.js";
 const RPCS = ["https://proton.greymass.com", "https://rpc.api.mainnet.metalx.com"];
@@ -23,7 +23,7 @@ async function waConnect(restore) {
   const r = await window.ProtonWebSDK({
     linkOptions: { endpoints: RPCS, restoreSession: !!restore },
     transportOptions: { requestAccount: APP_ACCOUNT },
-    selectorOptions: { appName: "Splendor Music", appLogo: new URL("icons/icon-192.png", location.href).href }
+    selectorOptions: { appName: "Grant Music", appLogo: new URL("icons/icon-192.png", location.href).href }
   });
   WALLET.link = r?.link || null; WALLET.session = r?.session || null;
   if (WALLET.session) {
@@ -70,7 +70,7 @@ const VIBRR = "https://api.vibrr.ai";
 const CUR = { live: false };
 const curationReady = fetch(`${VIBRR}/nft/music/curation/status`, { credentials: "omit" })
   .then(r => r.ok ? r.json() : null).then(j => { CUR.live = j?.live === true; }).catch(() => { CUR.live = false; });
-// a curator link is any Splendor address with ?via=<account>; it's remembered for this browser tab only, newest link wins
+// a curator link is any Grant Music address with ?via=<account>; it's remembered for this browser tab only, newest link wins
 (() => { const v = new URLSearchParams(location.search).get("via"); if (v !== null && isAcct(v)) ss.set("via", v); })();
 const viaAcct = () => { const v = ss.get("via", ""); return isAcct(v) ? String(v) : ""; };
 async function vget(path) {
@@ -260,7 +260,7 @@ async function collect(id, again) {
       <div class="psong"><img src="${esc(ipfs(t.img))}" alt=""><div class="m"><b>${esc(t.title)}</b><span class="muted small">A fresh copy is minted straight to your account</span></div><b>${esc(label)}<small class="muted" style="display:block;font-weight:500;font-size:11px">${esc(qty)}</small></b></div>
       ${note}
       <div class="sub-h" style="margin:4px 0 0">Where your ${esc(label)} goes</div>${legRows(legs, price, sym)}
-      <div class="muted small">You'll approve the exact transfer in WebAuth: ${esc(qty)} to <span class="mono">${SPLITTER}</span> with memo <span class="mono">${esc(memo)}</span>. Splendor Music never holds your money.</div>`;
+      <div class="muted small">You'll approve the exact transfer in WebAuth: ${esc(qty)} to <span class="mono">${SPLITTER}</span> with memo <span class="mono">${esc(memo)}</span>. Grant Music never holds your money.</div>`;
   const m = modal(`<div class="m-head"><div><h3>Collect “${esc(t.title)}”</h3><div class="muted small">${esc(t.artist)} · ${esc(edition(t))}</div></div><button class="x" data-mclose>&times;</button></div>
     <div class="m-body"><div id="c-plan">${planHtml(ci.label, ci.qty, ps.legs, ci.p.amt, ci.p.sym, `mint,${t.id}`, viaNote(bps0, "", false))}</div><div id="c-status" class="err"></div></div>
     <div class="m-foot"><button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="c-go">Sign in with WebAuth to collect</button></div>`);
@@ -313,7 +313,7 @@ async function albumCollect(col) {
       ${oneByOne > bp.amt ? `<div class="muted small">One by one these songs cost ${esc(money(oneByOne, bp.sym))}: the ${kind} saves you ${esc(money(oneByOne - bp.amt, bp.sym))}.</div>` : ""}
       ${owned ? `<div class="muted small">You already own ${owned} of these. The ${kind} still mints a fresh copy of every song.</div>` : ""}
       ${note}
-      <div class="muted small">Each song's part of the price follows that song's own split on its Music Passport, so co-writers are paid per song. You'll approve one transfer in WebAuth: ${esc(bp.price)} to <span class="mono">${esc(a.b.pay_to)}</span> with memo <span class="mono">${esc(memo)}</span>. Splendor Music never holds your money.</div>`;
+      <div class="muted small">Each song's part of the price follows that song's own split on its Music Passport, so co-writers are paid per song. You'll approve one transfer in WebAuth: ${esc(bp.price)} to <span class="mono">${esc(a.b.pay_to)}</span> with memo <span class="mono">${esc(memo)}</span>. Grant Music never holds your money.</div>`;
   const bps0 = viaAcct() ? +a.b.curator_bps || 0 : 0;
   const m = modal(`<div class="m-head"><div><h3>Collect the ${kind}</h3><div class="muted small">${esc(r.title)} · ${esc(r.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
     <div class="m-body"><div id="c-plan">${planHtml(a.bp, a.oneByOne, a.b.memo, viaNote(bps0, "", false))}</div><div id="c-status" class="err"></div></div>

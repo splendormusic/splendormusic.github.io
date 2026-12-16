@@ -1,11 +1,11 @@
-/* Splendor Music service worker: makes the app installable and lets it open offline.
+/* Grant Music service worker: makes the app installable and lets it open offline.
    - App files: network first (always fresh), cached copy when offline.
    - The music catalogue + collections (AtomicAssets API): network first, cached copy when offline.
    - Fonts: cache first.
    - Songs you save offline live in the "pp-offline-v1" cache (written by wallet.js) and play from there;
      their artwork is served from that cache too. Streaming audio and IPFS images are never intercepted. */
-const SHELL = "pp-shell-v25", RUNTIME = "pp-runtime-v1", AUDIO = "pp-offline-v1";
-const SHELL_FILES = ["./", "index.html", "style.css", "app.js", "wallet.js", "radio.js", "manifest.json", "fonts/cenotaph-titling.otf", "profiles.js", "splendor.js", "img/splendor-lockup.png",
+const SHELL = "pp-shell-v26-grant", RUNTIME = "pp-runtime-v1", AUDIO = "pp-offline-v1";
+const SHELL_FILES = ["./", "index.html", "style.css", "app.js", "wallet.js", "radio.js", "manifest.json", "fonts/cenotaph-titling.otf", "profiles.js", "splendor.js", "img/pisces-white.png",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "icons/favicon.png"];
 
 self.addEventListener("install", e => {

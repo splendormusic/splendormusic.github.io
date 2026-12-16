@@ -1,5 +1,5 @@
-/* Splendor Music: curation that runs itself, on chain (v0.14.0, 12 Dec 2026, his design: live on declaration, signed reports, copy check).
-   AI-generated music is not welcome on Splendor. Music here is recorded by people; if AI assisted (an AI drummer or bass
+/* Grant Music: curation that runs itself, on chain (v0.14.0, 12 Dec 2026, his design: live on declaration, signed reports, copy check).
+   AI-generated music is not welcome on Grant Music. Music here is recorded by people; if AI assisted (an AI drummer or bass
    player, like a drum machine or a bass loop would), the artist says how in their own words, and that gets reviewed.
    1. The artist releases on Vibrr, signs in here and SIGNS A DECLARATION from their own wallet: how it was made (recorded
       and made completely by people, or recorded by people assisted with AI + how), and that it's their own work. Each line
@@ -142,7 +142,7 @@ function madePanel(t) {
     ${copiesLine(t)}
     ${isrc ? `<div class="match" id="isrc-match" data-isrc="${esc(isrc)}"><span class="muted small">Checking the public record for ISRC ${esc(isrc)}…</span></div>` : ""}
     <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">${links.map(([n, u]) => `<a class="pill" target="_blank" rel="noopener" href="${esc(u)}">${n} ↗</a>`).join("")}
-      <button class="btn ghost sm report-btn" data-report="${esc(t.id)}" title="Think this song's AI use isn't declared honestly? Tell Splendor.">Report AI use</button></div>
+      <button class="btn ghost sm report-btn" data-report="${esc(t.id)}" title="Think this song's AI use isn't declared honestly? Tell Grant Music.">Report AI use</button></div>
   </div>`;
 }
 // copies: the same ISRC or the same audio file minted by ANOTHER account (anyone's mints, verified or not)
@@ -164,7 +164,7 @@ function reportModal(id) {
   if (!verified()) { toast("Sign in with WebAuth to report"); accountMenu(); return; }
   const md = modal(`<div class="m-head"><div><h3>Report AI use</h3><div class="muted small">${esc(t.title)} · ${esc(t.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
     <div class="m-body decl">
-      <p class="muted" style="margin-top:0">If you think this song's AI use isn't declared honestly, tell Splendor. Your report is signed from your account (0.0001 XPR) so it can't be faked, and Lachlan looks at every one. Reports are about AI use only, not taste.</p>
+      <p class="muted" style="margin-top:0">If you think this song's AI use isn't declared honestly, tell Grant Music. Your report is signed from your account (0.0001 XPR) so it can't be faked, and Lachlan looks at every one. Reports are about AI use only, not taste.</p>
       <label class="field">What makes you think so?<textarea id="r-why" rows="3" maxlength="150" placeholder="e.g. The vocals sound generated, and the same song is on Suno's public feed."></textarea></label>
       <div id="r-status" class="err"></div>
     </div>
@@ -295,8 +295,8 @@ function poolReleases(filter) {
   return [...by.values()].sort((a, b) => b.created - a.created);
 }
 const STATE_PILL = {
-  approved: `<span class="pill ok">✓ Live on Splendor</span>`,
-  removed: `<span class="pill warn">Taken down</span>`, none: `<span class="pill">Not on Splendor yet</span>`
+  approved: `<span class="pill ok">✓ Live on Grant Music</span>`,
+  removed: `<span class="pill warn">Taken down</span>`, none: `<span class="pill">Not on Grant Music yet</span>`
 };
 function groupMade(g) {
   const codes = g.tracks.map(t => madeOf(t).code);
@@ -307,7 +307,7 @@ function groupMade(g) {
 function submitPage() {
   const m = me(), v = verified();
   const intro = `<section class="manifesto" style="padding:34px 36px"><div class="eyebrow">For artists</div><h1 style="font-size:40px">Submit your music</h1>
-    <p>Music on Splendor is recorded by people. If AI assisted, you say how, in your own words, and every song shows it. AI-generated music isn't welcome here.</p>
+    <p>Music here is recorded by people. If AI assisted, you say how, in your own words, and every song shows it. AI-generated music isn't welcome here.</p>
     <p class="muted" style="margin-top:8px">You sign your declaration from your own wallet, so it's on the record for good. It costs 0.0001 XPR a line, a fraction of a cent.</p>
     <div class="steps three" style="margin-top:18px">
       <div class="step"><span class="k">1</span><b>Release on Vibrr</b><p>Mint it on <a href="https://vibrr.ai" target="_blank" rel="noopener" style="color:var(--accent)">Vibrr</a> with your credits and ISRC codes.</p></div>
@@ -332,7 +332,7 @@ function submitPage() {
         <div class="sub-acts">${a.state === "removed" ? "" : `<button class="btn ${a.rec ? "ghost " : ""}sm" data-declare="${esc(g.col)}">${a.rec ? "Update declaration" : a.state === "approved" ? "Declare how it was made" : "Declare and go live"}</button>`}
           <button class="btn ghost sm" data-hear="${esc(g.col)}">▶ Hear it</button></div>
       </div>`; }).join("")}</div>`
-      : `<div class="empty-state"><b>No music found for @${esc(m)}</b>${kycd || !SPL.pool.length ? "Release it on Vibrr first, with this account as the collection's creator, then come back." : "Every artist on Splendor is ID-verified. Verify your identity in WebAuth, then come back."}</div>`}
+      : `<div class="empty-state"><b>No music found for @${esc(m)}</b>${kycd || !SPL.pool.length ? "Release it on Vibrr first, with this account as the collection's creator, then come back." : "Every artist on Grant Music is ID-verified. Verify your identity in WebAuth, then come back."}</div>`}
     <p class="muted small" style="margin-top:18px">What you sign is public: anyone can check it on the XPR Network. A false declaration can get your music taken down.</p>`;
   const byCol = new Map(mine.map(g => [g.col, g]));
   $$("[data-hear]").forEach(b => b.onclick = () => playQueue(byCol.get(b.dataset.hear).tracks, 0, "Your release"));
@@ -353,7 +353,7 @@ function declareModal(g) {
           <div class="d-songs"><span class="muted small" id="d-songs-sum">On all ${plural(ids.length, "song")}</span>${ids.length > 1 ? ` <button type="button" class="linkish" id="d-songs-btn">Only some songs?</button>` : ""}
             <div id="d-songs" hidden>${g.tracks.map(t => `<label class="m-row tight"><input type="checkbox" data-song="${esc(t.id)}" checked><span>${esc(t.title)}</span></label>`).join("")}</div></div>
         </div>
-        <p class="decl-firm">AI-generated music isn't welcome on Splendor. If a prompt made the song, it doesn't belong here.</p>
+        <p class="decl-firm">AI-generated music isn't welcome on Grant Music. If a prompt made the song, it doesn't belong here.</p>
       </div>
       <div class="decl-box">
         <div class="decl-h">2 · Your declarations</div>
@@ -396,7 +396,7 @@ function declareModal(g) {
       const to = String(WALLET.session?.auth?.actor || "") === CURATOR ? DECL_SELF_TO : CURATOR;
       await signMemos(to, p.memos);
       MODAL_DIRTY = true; closeModal();
-      toast("Declared ✓ It's live on Splendor (refreshing…)");
+      toast("Declared ✓ It's live on Grant Music (refreshing…)");
       setTimeout(() => location.reload(), 1600);
     } catch (e) { st.innerHTML = signErr(e); refresh(); }
   };
@@ -414,7 +414,7 @@ function confirm_(col) {
 /* the curator's WATCH LIST (live on declaration, his call 12 Dec 2026): flagged -> live -> taken down.
    Flags here are public facts only: listener reports of AI use, and copies minted by another account. */
 function reviewPage() {
-  if (me() !== CURATOR || !verified()) { view().innerHTML = `<div class="empty-state"><b>For Splendor's curator</b>Sign in as @${CURATOR} with WebAuth to see the watch list.<div class="actions" style="justify-content:center"><button class="btn" id="rv-sign">Sign in with WebAuth</button></div></div>`; $("#rv-sign").onclick = accountMenu; return; }
+  if (me() !== CURATOR || !verified()) { view().innerHTML = `<div class="empty-state"><b>For Grant Music's curator</b>Sign in as @${CURATOR} with WebAuth to see the watch list.<div class="actions" style="justify-content:center"><button class="btn" id="rv-sign">Sign in with WebAuth</button></div></div>`; $("#rv-sign").onclick = accountMenu; return; }
   const all = poolReleases(() => true).map(g => { const a = approvalOf(g.col, g.author), since = a.kept ? a.dec.time : 0;
       return { ...g, a, reps: (SPL.reports.get(g.col) || []).filter(r => r.time > since), copies: [...new Set(g.tracks.flatMap(copiesOf))] }; })
     .filter(g => g.a.state !== "none");
@@ -432,11 +432,11 @@ function reviewPage() {
       ${listHead("ISRC")}<div class="tracks" data-list="rv-${esc(g.col)}">${g.tracks.map((t, i) => trackRow(t, i, { meta })).join("")}</div>
       <div class="rv-match" data-match="${esc(g.col)}"><button class="btn ghost sm" data-check="${esc(g.col)}">Check ISRCs against the public record</button></div>
       <div class="rv-acts">${acts}</div><div class="err" data-err="${esc(g.col)}"></div></div>`;
-  view().innerHTML = `<div class="row-head" style="margin-top:0"><div><div class="eyebrow">Splendor · curator</div><h1 style="margin:0">Watch list</h1></div></div>
+  view().innerHTML = `<div class="row-head" style="margin-top:0"><div><div class="eyebrow">Grant Music · curator</div><h1 style="margin:0">Watch list</h1></div></div>
     <p class="muted">Releases go live as soon as they're declared. Listener reports of AI use and copies minted by other accounts show up here. Each decision is signed from @${CURATOR} (0.0001 XPR to the artist).</p>
     <div class="row-head"><h2>Flagged, still live</h2><span class="muted small">${flagged.length}</span></div>
     ${flagged.length ? flagged.map(g => card(g, `${badgeIn(g)}<button class="btn sm" data-dec="approved" data-c="${esc(g.col)}">✓ Listened: keep it</button>${downIn(g)}`)).join("") : `<p class="muted">No flags.</p>`}
-    <div class="row-head"><h2>Live on Splendor</h2><span class="muted small">${live.length}</span></div>
+    <div class="row-head"><h2>Live on Grant Music</h2><span class="muted small">${live.length}</span></div>
     ${live.map(g => card(g, `${groupHasAi(g) ? `${badgeIn(g)}<button class="btn ghost sm" data-dec="approved" data-c="${esc(g.col)}">Set badge note</button>` : ""}${downIn(g)}`)).join("")}
     ${down.length ? `<div class="row-head"><h2>Taken down</h2></div>${down.map(g => card(g, `<span class="muted small">${esc(g.a.dec?.note || "")}</span> <button class="btn ghost sm" data-dec="approved" data-c="${esc(g.col)}">Put it back</button>`)).join("")}` : ""}
     ${SPL.ok ? "" : `<p class="note">Couldn't read the latest record from the chain, so this may be behind. Reload in a minute.</p>`}`;
@@ -465,7 +465,7 @@ function reviewPage() {
 function siPage() {
   view().innerHTML = `
   <section class="manifesto" style="padding:36px"><div class="eyebrow">Trust &amp; safety</div><h1 style="font-size:42px">The SI check</h1>
-    <p>The same checks for every release on Splendor, mine included. They check facts, never taste: nobody gets a better or worse result for their style, their size or who they know.</p></section>
+    <p>The same checks for every release on Grant Music, mine included. They check facts, never taste: nobody gets a better or worse result for their style, their size or who they know.</p></section>
   <div class="trust-grid">
     <div class="panel"><h2>On every song's Passport</h2>
       <div class="check-row"><span class="i">1</span><span><b>How it was made</b><span class="muted small">The artist's own declaration, signed from their ID-verified account: recorded by people, or by people assisted with AI, in their own words.</span></span></div>
@@ -476,7 +476,7 @@ function siPage() {
       <div class="check-row"><span class="i">5</span><span><b>A person decides</b><span class="muted small">Music is only taken down by a person who has listened, and the reason is signed on chain for the artist to see.</span></span></div></div>
   </div>
   <div class="trust-grid">
-    <div class="panel"><h2>Why there's no AI detector</h2><p class="muted" style="margin-top:0">We tested open-source AI music detectors from published research (<a target="_blank" rel="noopener" style="color:var(--accent)" href="https://arxiv.org/abs/2408.14080">SONICS</a>) on real studio recordings made before AI music tools existed. They scored them as “AI” as often as songs that declare AI use. Polished, professionally mastered music can look “AI” to them. A wrong score next to an artist's song does real harm, so Splendor doesn't use one. When a fair one comes along, it gets the same test first.</p></div>
+    <div class="panel"><h2>Why there's no AI detector</h2><p class="muted" style="margin-top:0">We tested open-source AI music detectors from published research (<a target="_blank" rel="noopener" style="color:var(--accent)" href="https://arxiv.org/abs/2408.14080">SONICS</a>) on real studio recordings made before AI music tools existed. They scored them as “AI” as often as songs that declare AI use. Polished, professionally mastered music can look “AI” to them. A wrong score next to an artist's song does real harm, so Grant Music doesn't use one. When a fair one comes along, it gets the same test first.</p></div>
     <div class="panel"><h2>The record is the proof</h2><p class="muted" style="margin-top:0">Declarations, approvals, take-downs and reports all live on chain, for anyone to read. An artist who declares falsely has signed that declaration from an ID-verified account, and it stays on the record.</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px"><a class="pill" target="_blank" rel="noopener" href="${EXPLORER}/account/${CURATOR}">The record on chain ↗</a><a class="pill" href="#/trust">Trust &amp; safety</a></div></div>
   </div>`;
