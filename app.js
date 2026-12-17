@@ -1,4 +1,4 @@
-/* Grant Music: v0.16.0 (17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.17.0 (17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -613,21 +613,25 @@ function home() {
   const genres = [...gc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
   view().innerHTML = `
     <section class="hero home-hero">
+      <div class="eyebrow">The on-chain record store</div>
       <h1><span>Hear it.</span> <span>Own it.</span> <span>Pass it on.</span></h1>
-      <p class="hero-sub">Listen free. Buy songs straight from the artist. They're yours to keep.</p>
+      <p class="hero-sub">Buy a song and you own a numbered copy, like a record. Keep it, sell it on, or share the song and earn.</p>
       <div class="hero-go">${RELEASES[0] ? `<button class="btn big" data-playrel="${esc(RELEASES[0].key)}">&#9654; Start listening</button>` : ""}<button class="btn ghost big" id="home-how">How it works</button></div></section>
     ${recRels.length ? `<div class="row-head"><h2>Jump back in</h2></div><div class="grid">${recRels.map(relCard).join("")}</div>` : ""}
     <div class="row-head"><h2>Latest releases</h2><span class="muted">${plural(RELEASES.length, "release")}</span></div>
     <div class="chips" id="genres"><button class="chip on" data-g="">All</button>${genres.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
     <div class="grid" id="latest">${RELEASES.map(relCard).join("")}</div>
+    <div class="row-head"><h2>Playlists</h2><a class="muted" href="#/playlists">All playlists</a></div>
+    <div class="grid mixes">${MIXES.map(mixCard).join("")}</div>
     <div class="row-head" id="how"><h2>How it works</h2></div>
     <div class="how3 home-how">
-      <div class="panel"><h3>Hear it</h3><p>Play full songs free, or put on <a href="#/radio">the radio</a>.</p></div>
-      <div class="panel"><h3>Own it</h3><p>Buy a copy to keep. You pay the artist directly.</p></div>
-      <div class="panel"><h3>Pass it on</h3><p>Share a song or make <a href="#/playlists">a playlist</a>. When it sells, you earn too.</p></div>
+      <div class="panel"><h3>Hear it</h3><p>Play full songs free, or listen to <a href="#/radio">Grant Radio</a>.</p></div>
+      <div class="panel"><h3>Own it</h3><p>Every copy has its own number, and it's yours for good. The artist gets paid on the spot.</p></div>
+      <div class="panel"><h3>Pass it on</h3><p>Share a song or make <a href="#/playlists">a playlist</a>. When it sells, you can earn too.</p></div>
     </div>
+    <details class="panel home-nft"><summary>Is this an NFT?</summary><p>Yes. It's the tech that proves your copy is really yours. Your copy sits in your own wallet, so nobody can take it back, and you can sell it on whenever you like. Think of it as a record with your name on the receipt.</p></details>
     <p class="home-trust"><span>✓</span> Every artist is ID-verified, and every song shows how it was made. <a href="#/trust">Trust &amp; safety</a></p>
-    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Come join me on chain</h2><div class="muted">I'm Lachlan, the first artist on Grant Music. Release on Vibrr, sign how your music was made, and you're live straight away.</div></div><span class="btn">Bring your music</span></a>
+    <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Your masters stay yours</h2><div class="muted">Publish your master once. Fans buy numbered copies of it, and ${DEAL.feeBps >= 0 && DEAL.feeBps !== null ? `${+(100 - DEAL.feeBps / 100).toFixed(2)}%` : "almost all"} of every direct sale goes to you, and anyone you split with, straight away. I'm Lachlan, the first artist here. Come join me.</div></div><span class="btn">Bring your music</span></a>
     <div class="row-head"><h2>Artists to discover</h2><a class="muted" href="#/artists">All artists</a></div>
     <div class="grid">${rising.map(artistCard).join("")}</div>
     ${typeof radioStations === "function" ? `<div class="row-head"><h2>Grant Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
@@ -655,6 +659,33 @@ async function feed(el) {
     hydrate(el);
   } catch { if (el.isConnected) el.innerHTML = `<span class="muted">Couldn't reach the chain right now.</span>`; }
 }
+
+/* ---------- Grant Music's own playlists: grouped by feel, not genre, so any artist can land in one (his ask, 17 Dec 2026).
+   They take no curator share: collect from one and it's a direct sale. Anyone who shares one still gets their own link. ---------- */
+const MIXES = [
+  { slug: "long-way-home", name: "The Long Way Home", h: 28, blurb: "For the road, the van and the next town over.", ids: ["134456", "134458", "130267", "134467"] },
+  { slug: "gone-coastal", name: "Gone Coastal", h: 190, blurb: "Sand in the car and salt in your hair. Songs with the ocean in them.", ids: ["134463", "130261", "130260"] },
+  { slug: "clock-off", name: "Clock Off", h: 350, blurb: "For when you're done with the boss, the bank and the rat race.", ids: ["134460", "134462", "130258", "130263"] },
+  { slug: "keep-going", name: "Keep Going", h: 95, blurb: "For the days you need a mate in your corner.", ids: ["130256", "134457", "130266", "130265"] },
+  { slug: "heart-first", name: "Heart First", h: 318, blurb: "Falling in, falling out, and wondering if it's worth another go.", ids: ["134464", "134465", "130262", "130268"] },
+  { slug: "quiet-mind", name: "Quiet Mind", h: 232, blurb: "Songs for sitting still and working things out.", ids: ["134459", "130264", "134466", "130259", "134461"] }
+];
+const mixTracks = x => x.ids.map(i => byId.get(i)).filter(Boolean);
+const mixArt = (x, cls = "") => `<div class="mix-art ${cls}" style="--mh:${x.h}"><span class="mix-by">Grant Music</span><b>${esc(x.name)}</b></div>`;
+const mixCard = x => { const n = mixTracks(x).length; return n ? `<a class="card" href="#/mix/${esc(x.slug)}"><div class="art">${mixArt(x)}<button class="fab" data-playmix="${esc(x.slug)}" title="Play ${esc(x.name)}">&#9654;</button></div><div class="c"><div class="t">${esc(x.name)}</div><div class="a">${plural(n, "song")}</div></div></a>` : ""; };
+VIEWS.mix = parts => {
+  const x = MIXES.find(y => y.slug === parts[1]), tracks = x ? mixTracks(x) : []; if (!tracks.length) return notFound();
+  LISTS.mix = tracks;
+  view().innerHTML = `<section class="plhead">${mixArt(x, "xl")}
+    <div class="plmeta"><div class="eyebrow">Grant Music playlist</div><h1>${esc(x.name)}</h1><div class="desc">${esc(x.blurb)}</div>
+      <div class="muted small">${plural(tracks.length, "song")}</div>
+      <div class="actions"><button class="btn big" data-playmix="${esc(x.slug)}">&#9654; Play</button><button class="btn ghost" id="mx-shuf">&#8644; Shuffle</button><button class="btn ghost" id="mx-save">+ Save to my library</button><button class="btn ghost" id="mx-share">Share</button></div></div></section>
+    ${listHead()}<div class="tracks" data-list="mix" data-ctx="${esc(x.name)}">${tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1 })).join("")}</div>
+    <p class="muted small" style="margin-top:18px">Chosen by people who listen, never paid for. Grant Music takes no curator share when you buy from this playlist.</p>`;
+  $("#mx-shuf").onclick = () => playQueue(shuffled(tracks));
+  $("#mx-save").onclick = () => { const pl = PL.create(x.name, tracks.map(t => t.id), { desc: x.blurb }); toast(`Saved “${pl.name}” to your library`); location.hash = "#/pl/" + pl.id; };
+  $("#mx-share").onclick = () => shareModal(`${x.name}: a playlist on Grant Music`, `${location.origin}${location.pathname}#/mix/${x.slug}`);
+};
 
 function search(q) {
   const f = q.toLowerCase();
@@ -1765,6 +1796,9 @@ function playlistsPage(focus) {
     <p>Build playlists, answer the brief, and earn when listeners collect the songs you found.</p>
     <div class="actions"><button class="btn big" id="be-curator">Become a curator</button><a class="btn ghost big" href="#/playlists/brief">This week's brief</a></div></section>
 
+  <div class="row-head"><h2>Grant Music playlists</h2><span class="muted small">Grouped by feel. They grow as more artists join</span></div>
+  <div class="grid mixes">${MIXES.map(mixCard).join("")}</div>
+
   <div class="row-head" id="brief"><h2>This week's brief</h2><span class="muted small">Brief #${BRIEF.no} · free to enter · picked by open rules, never sold</span></div>
   <section class="brief">
     <div><span class="closes">Open · closes ${esc(closes)}</span><h2>${esc(BRIEF.title)}</h2>
@@ -1848,7 +1882,7 @@ function forArtists() {
   view().innerHTML = `
   <section class="hero fa-hero"><div class="eyebrow">For artists</div><h1>Come join me on chain.</h1>
     <p class="hero-sub">I'm Lachlan Grant Splendor, an independent folk-rock artist from Bargara, Queensland, and the first artist on Grant Music.</p>
-    <p>My album is here, and the same songs, names and ISRC codes are on Spotify, Apple Music and everywhere else. Look me up and you'll see the match. That's the standard for every release here: real artists, real music, labelled honestly. Bring yours on chain and let's build this together.</p>
+    <p>My albums are here, and the same songs, names and ISRC codes are on Spotify, Apple Music and everywhere else. Look me up and you'll see the match. That's the standard for every release here: real artists, real music, labelled honestly. Bring yours on chain and let's build this together.</p>
     <div class="actions"><a class="btn big" href="#/submit">Submit your music</a><a class="btn ghost" href="#/artist/${enc(lgs)}">${prof.avatar ? `<img src="${esc(imgUrl(prof.avatar))}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:-6px">` : ""}Hear my music</a></div></section>
   <div class="fa-grid">
     ${card("♫", "A page that's really yours", "Your photos, bio, videos, links and every release in one place. Change it whenever you like, free, forever.")}
@@ -1891,7 +1925,7 @@ function tabFor(p0) {
   if (TABS.includes(p0)) return p0;
   if (p0 === "economy") return "playlists";
   if (NAV.stack.length > 1) return NAV.tab;                     // detail pages belong to the tab you opened them from
-  return { pl: "library", offline: "library", u: "library", p: "playlists", playlist: "playlists", artist: "artists" }[p0] || "home";
+  return { pl: "library", offline: "library", u: "library", p: "playlists", playlist: "playlists", mix: "playlists", artist: "artists" }[p0] || "home";
 }
 function pageTitle(p0) {
   if (TABS.includes(p0) && p0 !== "playlists") return TAB_NAME[p0];
@@ -1992,6 +2026,7 @@ function route(keep) {
     }
     const el = t.closest("[data-editlyrics]"); if (el) { const tt = byId.get(el.dataset.editlyrics); if (tt) editArtist(tt.artist, tt.id); return; }
     const pr = t.closest("[data-playrel]"); if (pr) { e.preventDefault(); const r = relByKey.get(pr.dataset.playrel); if (r) playQueue(r.tracks); return; }
+    const px = t.closest("[data-playmix]"); if (px) { e.preventDefault(); const x = MIXES.find(y => y.slug === px.dataset.playmix); if (x) playQueue(mixTracks(x)); return; }
     const pp = t.closest("[data-playpl]"); if (pp) { e.preventDefault(); const p = PL.get(pp.dataset.playpl); if (p) playQueue(p.ids.map(i => byId.get(i))); return; }
     const pl = t.closest("[data-play]"); if (pl) { const box = pl.closest("[data-list]"), list = box && LISTS[box.dataset.list]; if (list) playQueue(list, +pl.dataset.play, box.dataset.ctx || ""); return; }
     const lk = t.closest("[data-like]"); if (lk) { if (lk.dataset.like) toggleLike(lk.dataset.like); return; }

@@ -45,7 +45,6 @@ From the desert to the water, Splendor is about reclaiming the soul from false r
     hiddenTemplates: ["134455"],
     // released everywhere but not minted on Vibrr yet: fans can ask for them (dates + covers from Apple Music)
     notYet: [
-      { title: "Splendor", type: "Album", released: "2026-07-31", img: "img/cover-splendor-2026.jpg" },
       { title: "Cordial", type: "Album", released: "2015-07-31", img: "img/cover-cordial.jpg" },
       { title: "The Drifting EP", type: "EP", released: "2014-01-15", img: "img/cover-drifting-ep.jpg" }
     ],

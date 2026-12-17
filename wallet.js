@@ -1,4 +1,4 @@
-/* Grant Music: WebAuth sign-in, what you own, collecting in-app, offline songs and downloads (v0.16.0).
+/* Grant Music: WebAuth sign-in, what you own, collecting in-app, offline songs and downloads (v0.17.0).
    Collecting = the same on-chain flow Vibrr uses: you send the song's exact on-chain price to Vibrr's split contract with the memo
    "mint,<template>" (or "album,<bundle>" for a whole album), plus ",via:<a>+<b>" for curators and ",ref:splendor" for a sale
    made here. In that one transaction it pays the artist's split, any curators and the market fee, and mints a fresh copy to you.
