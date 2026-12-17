@@ -1,4 +1,4 @@
-/* Grant Music: v0.15.0 (17 Dec 2026: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.16.0 (17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -145,7 +145,9 @@ async function load() {
   // releases an artist has hidden (test mints etc.): gone from Grant Music
   const hidden = new Set(Object.values(typeof ARTIST_PROFILES !== "undefined" ? ARTIST_PROFILES : {}).flatMap(p => p.hiddenCollections || []));
   Object.keys(localStorage).filter(k => k.startsWith("profile:")).forEach(k => (store.get(k, {})?.hiddenCollections || []).forEach(c => hidden.add(c)));
-  all = all.filter(t => !hidden.has(t.collection?.collection_name));
+  // single songs replaced by a cleaner mint (the old one is locked and can't be collected): gone too
+  const gone = new Set(Object.values(typeof ARTIST_PROFILES !== "undefined" ? ARTIST_PROFILES : {}).flatMap(p => p.hiddenTemplates || []).map(String));
+  all = all.filter(t => !hidden.has(t.collection?.collection_name) && !gone.has(String(t.template_id)));
   // Approved releases only (his calls 12 Dec 2026): the artist signs a declaration on chain, Lachlan listens and
   // approves on chain (splendor.js). Curation not loaded = nothing shows (never everything).
   if (typeof SPL !== "undefined") SPL.pool = all.slice();      // every verified release, for Submit + Review
@@ -520,7 +522,7 @@ const artistCard = a => `<a class="card artist-card" href="#/artist/${enc(a.name
 function trackRow(t, i, o = {}) {
   return `<div class="trk${P.cur()?.id === t.id ? " playing" : ""}" data-id="${esc(t.id)}"${o.drag ? ` draggable="true" data-idx="${i}"` : ""}>
     <span class="n"><span class="num">${i + 1}</span><button class="rowplay" data-play="${i}" title="Play">&#9654;</button></span>
-    <span class="ti">${o.thumb ? `<img class="th" loading="lazy" src="${esc(art(t))}" alt="">` : ""}<span><button class="tt" data-play="${i}">${esc(t.title)}${lyricsOf(t).lyrics ? `<span class="lyr-badge" title="Lyrics">LYRICS</span>` : ""}${typeof madeBadge === "function" ? madeBadge(t) : ""}</button>${o.artist ? `<a class="sub" href="#/artist/${enc(t.artist)}">${esc(t.artist)}</a>` : ""}</span></span>
+    <span class="ti">${o.thumb ? `<img class="th" loading="lazy" src="${esc(art(t))}" alt="">` : ""}<span><button class="tt" data-play="${i}">${esc(t.title)}${isExplicit(t) ? `<span class="ex-badge" title="Explicit lyrics">E</span>` : ""}${lyricsOf(t).lyrics ? `<span class="lyr-badge" title="Lyrics">LYRICS</span>` : ""}${typeof madeBadge === "function" ? madeBadge(t) : ""}</button>${o.artist ? `<a class="sub" href="#/artist/${enc(t.artist)}">${esc(t.artist)}</a>` : ""}</span></span>
     ${o.release ? `<a class="rel muted" href="#/release/${enc(t.key)}">${esc(t.release)}</a>` : `<span class="rel muted mono">${o.meta ? esc(o.meta(t)) : ""}</span>`}
     <span class="acts">${o.extra || ""}
       ${OWN.has(t.id) ? `<button class="ic off${OFF.has(t.id) ? " on" : ""}" data-offline="${esc(t.id)}" title="${OFF.has(t.id) ? "Saved offline (click to remove)" : "You own this: save offline"}">⤓</button>` : ""}
@@ -685,6 +687,22 @@ function lyricsOf(t) { const p = profileOf(t.artist); return { lyrics: String(p.
 const parseCreditLines = txt => String(txt || "").split(/\n/).map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^([^:]{1,40}):\s*(.+)$/); return m ? { role: m[1].trim(), who: m[2].trim() } : { role: "Credit", who: l }; });
 function creditsOf(t) { const p = profileOf(t.artist), own = p.credits?.[t.id] || p.albumCredits?.[t.release]; return own ? parseCreditLines(own) : parseCredits(t.d.credits); }
 const creditText = t => creditsOf(t).map(c => `${c.role}: ${c.who}`).join("\n");
+// this song's own credits, and the ones shared by every song on the release (so the album's credits read once, as the album's)
+const creditKey = c => `${c.role}|${c.who}`.toLowerCase();
+function creditParts(t) {
+  const p = profileOf(t.artist), all = creditsOf(t);
+  if (!p.credits?.[t.id] && p.albumCredits?.[t.release]) return { song: [], album: all };
+  const others = (relByKey.get(t.key)?.tracks || []).filter(x => x.id !== t.id).map(x => new Set(creditsOf(x).map(creditKey)));
+  const shared = c => others.length > 0 && others.every(s => s.has(creditKey(c)));
+  return { song: all.filter(c => !shared(c)), album: all.filter(shared) };
+}
+const creditRows = list => `<div class="credits">${list.map(c => `<div class="role">${esc(c.role || "Credit")}</div><div class="who">${esc(c.who)}</div>`).join("")}</div>`;
+// the copyright lines: their own fields when minted with them, else read from the credits text ("℗ 2026 Name · © 2026 Name")
+function rightsOf(t) {
+  const parts = String(t.d.credits || "").split(/\s+·\s+|\n/).map(x => x.trim()), line = re => parts.find(x => re.test(x)) || "";
+  return { pl: owner(t.d.p_line || line(/^(℗|\(p\))/i)), cl: owner(t.d.c_line || line(/^(©|\(c\))/i)) };
+}
+const isExplicit = t => yes(t.d.explicit);
 const artistOf = t => ARTISTS.find(a => a.name === t.artist);
 const isArtistOwner = a => { const m = me(); return !!(m && a && a.accounts.has(m)); };
 const relDateOf = r => String(r.released || profileOf(r.artist).releaseDates?.[r.title] || new Date(r.created).toISOString().slice(0, 10));
@@ -953,10 +971,10 @@ async function release(key) {
   view().innerHTML = `${main ? `<div class="note" style="margin:0 0 20px">This is another mint of the same recordings (same ISRCs), tidied out of Discover. <a href="#/release/${enc(main.key)}" style="color:var(--accent)">Go to the main release →</a></div>` : ""}<section class="release">
     <img class="cover" src="${esc(ipfs(r.img))}" alt="">
     <div>
-      <div class="eyebrow">Release</div><h1>${esc(r.title)}</h1>
+      <div class="eyebrow">${relKind(r)}</div><h1>${esc(r.title)}</h1>
       <div style="margin-bottom:12px"><a href="#/artist/${enc(r.artist)}"><b>${esc(r.artist)}</b></a> <span class="muted">${r.released ? `· released ${esc(relDate(r.released))} ` : ""}· ${plural(r.tracks.length, "song")} · ${relCollected(r).toLocaleString()} collected</span></div>
       <div>${[d.genre, d.mood, d.language].filter(Boolean).map(x => `<span class="pill">${esc(String(x).replace(/\|/g, " · "))}</span>`).join("")}
-        ${typeof releaseMadePill === "function" ? releaseMadePill(r) : ""}<span class="pill hot">${edition(t0)}</span>${price ? `<span class="pill">${price}</span>` : ""}${d.explicit === true || d.explicit === 1 || d.explicit === "true" ? `<span class="pill">Explicit</span>` : ""}</div>
+        ${typeof releaseMadePill === "function" ? releaseMadePill(r) : ""}<span class="pill hot">${edition(t0)}</span>${price ? `<span class="pill">${price}</span>` : ""}${r.tracks.some(isExplicit) ? `<span class="pill">Explicit</span>` : ""}</div>
       <div class="actions">
         <button class="btn big" id="play-rel">&#9654; Play</button>
         <button class="btn ghost" id="shuf-rel">&#8644; Shuffle</button>
@@ -967,13 +985,21 @@ async function release(key) {
       </div>
       ${listHead("Edition")}<div class="tracks" data-list="rel">${r.tracks.map((t, i) => trackRow(t, i, { meta: x => `${x.issued} collected` })).join("")}</div>
       <h3 style="margin-top:26px">Supported by</h3><div class="supporters" id="sup"><span class="muted">Loading…</span></div>
-      ${d.about ? `<div class="about">${esc(d.about)}</div>` : ""}
+      <div id="rel-about"></div>
+      ${(() => { const al = r.tracks.length > 1 ? creditParts(t0).album : creditsOf(t0), rt = rightsOf(t0), mixed = r.tracks.some(t => creditParts(t).song.length);
+        return `${al.length ? `<h3 style="margin-top:26px">${r.tracks.length > 1 ? relKind(r) === "EP" ? "EP credits" : "Album credits" : "Credits"}</h3>${creditRows(al)}${r.tracks.length > 1 && mixed ? `<p class="muted small" style="margin:10px 0 0">Who played on each song is on its Music Passport.</p>` : ""}` : ""}
+        ${rt.pl.who || rt.cl.who ? `<p class="muted small" style="margin-top:18px">${[rt.pl.who && `℗ ${rt.pl.year} ${rt.pl.who}`, rt.cl.who && `© ${rt.cl.year} ${rt.cl.who}`].filter(Boolean).map(x => esc(x.replace(/\s+/g, " "))).join(" · ")}</p>` : ""}`; })()}
       <div style="margin-top:16px">${[["Spotify", d.spotify], ["YouTube", d.youtube], ["Bandcamp", d.link]].filter(x => /^https?:\/\//.test(x[1] || "")).map(([n, u]) => `<a class="pill" target="_blank" rel="noopener" href="${esc(u)}">${n} ↗</a>`).join("")}</div>
     </div></section>`;
   $("#play-rel").onclick = () => playQueue(r.tracks); setAmbient(r.img);
   $("#shuf-rel").onclick = () => playQueue(shuffled(r.tracks));
   $("#share").onclick = () => shareModal(`${r.title} by ${r.artist} on Grant Music`, location.href);
   if (typeof renderAlbumOffer === "function") renderAlbumOffer(r);
+  // "About": the artist's own words for the album (its collection on chain). A song's story stays on that song's Passport.
+  const about = s => { const el = $("#rel-about"); if (el && s && location.hash === here) el.innerHTML = `<h3 style="margin-top:26px">About the ${relKind(r) === "Single" ? "release" : relKind(r) === "EP" ? "EP" : "album"}</h3><div class="about" style="margin-top:8px">${esc(s)}</div>`; };
+  const here = location.hash, same = [...new Set(r.tracks.map(t => String(t.d.about || "").trim()))];
+  if (RELEASES.filter(x => x.collection === r.collection).length > 1) about(same.length === 1 ? same[0] : "");
+  else getJSON(`${API}/collections/${enc(r.collection)}`).then(c => about(String(c?.data?.description || "").trim() || (same.length === 1 ? same[0] : ""))).catch(() => about(same.length === 1 ? same[0] : ""));
   const counts = new Map();
   try {
     for (const t of r.tracks) {
@@ -1006,11 +1032,13 @@ function owner(line) {
 }
 function parseCredits(s) {
   if (!s) return [];
-  const lines = String(s).split(/\n|;|\.\s+(?=[A-Z])|,\s+(?=[A-Z][\w &]*?\s+by\s)/i).map(x => x.trim().replace(/[.,]$/, "")).filter(x => x.length > 1);
+  // "Vocals and guitar: Name · Written by Name · ℗ 2026 Name": one credit per dot, and the copyright lines live in their own place
+  const lines = String(s).split(/\s·\s/.test(s) ? /\s+·\s+|\n/ : /\n|;|\.\s+(?=[A-Z])|,\s+(?=[A-Z][\w &]*?\s+by\s)/i).map(x => x.trim().replace(/[.,]$/, ""))
+    .filter(x => x.length > 1 && !/^(℗|©|\(p\)\s|\(c\)\s|all rights reserved)/i.test(x));
   return lines.map(ln => {
     let m = ln.match(/^(.{2,60}?)\s+by\s+(.+)$/i);
-    if (m) return { role: m[1].trim().replace(/^./, c => c.toUpperCase()), who: m[2].trim() };
-    m = ln.match(/^([A-Za-z][A-Za-z &/]{2,40}?)\s*[-–—:]\s*(.+)$/);
+    if (m) return { role: m[1].trim().replace(/^./, c => c.toUpperCase()) + " by", who: m[2].trim() };
+    m = ln.match(/^([A-Za-z][A-Za-z ,&/]{2,60}?)\s*[-–—:]\s*(.+)$/);
     if (m) return { role: m[1].trim(), who: m[2].trim() };
     return { role: "", who: ln };
   });
@@ -1020,7 +1048,7 @@ const yes = v => v === true || v === 1 || v === "1" || v === "true";
 function mrz(t) {
   const clean = s => String(s || "").toUpperCase().normalize("NFD").replace(/[^A-Z0-9]+/g, "<");
   const pad = s => (s + "<".repeat(44)).slice(0, 44);
-  const yr = owner(t.d.p_line).year || new Date(t.created).getFullYear();
+  const yr = rightsOf(t).pl.year || new Date(t.created).getFullYear();
   return [pad(`P<XPR${clean(t.artist)}<<${clean(t.title)}`), pad(`${clean(t.d.isrc || "NOISRC")}<${t.id}<${clean(t.collection)}<${yr}`)];
 }
 /* who gets paid on a primary collect: the on-chain split if registered, else the Passport's declared split, else the collection owner */
@@ -1110,7 +1138,7 @@ const legRows = (legs, price, cur) => `<div class="legs">${legs.map((l, i) => `<
 
 async function passportPage(id) {
   const t = byId.get(String(id)); if (!t) return notFound();
-  const d = t.d, credits = creditsOf(t), pl = owner(d.p_line), cl = owner(d.c_line), con = contribs(d), [m1, m2] = mrz(t);
+  const d = t.d, credits = creditParts(t), { pl, cl } = rightsOf(t), con = contribs(d), [m1, m2] = mrz(t);
   LISTS.pass = [t]; setAmbient(t.img);
   const perms = [["Sync", "allow_sync", "Film, TV, ads and games"], ["Commercial use", "allow_commercial", "Use in commercial projects"], ["Sampling", "allow_sampling", "Sample parts of the recording"],
                  ["Remix", "allow_remix", "Make a remix"], ["Cover", "allow_cover", "Record a cover version"]].filter(([, k]) => k in d);
@@ -1118,14 +1146,14 @@ async function passportPage(id) {
   const cidLink = (k, cid) => cid && ipfs(cid) ? `<div class="k">${k}</div><div class="v"><a class="mono" target="_blank" rel="noopener" href="${esc(ipfs(cid))}">${esc(String(cid).slice(0, 18))}… ↗</a></div>` : "";
   view().innerHTML = `
   <section class="pass-card">
-    <div class="pass-art"><img id="pass-img" src="${esc(ipfs(t.img))}" alt="">${d.backimg ? `<button class="flip" id="flip">↻ Flip artwork</button>` : ""}</div>
+    <div class="pass-art"><img id="pass-img" src="${esc(ipfs(t.img))}" alt="">${d.backimg && d.backimg !== d.img ? `<button class="flip" id="flip">↻ Flip artwork</button>` : ""}</div>
     <div class="pass-main">
       <div class="eyebrow">Music Passport</div>
       <h1>${esc(t.title)}</h1>
-      <div class="by"><a href="#/artist/${enc(t.artist)}"><b>${esc(t.artist)}</b></a> · <a class="muted" href="#/release/${enc(t.key)}">${esc(t.release)}</a></div>
+      <div class="by">${isExplicit(t) ? `<span class="ex-badge" title="Explicit lyrics">E</span>` : ""}<a href="#/artist/${enc(t.artist)}"><b>${esc(t.artist)}</b></a> · <a class="muted" href="#/release/${enc(t.key)}">${esc(t.release)}</a></div>
       <div class="pass-fields">
-        <div class="pf"><div class="k">℗ Recording owner</div><div class="v big">${esc(pl.who || "Not declared")}</div></div>
-        <div class="pf"><div class="k">© Song owner</div><div class="v big">${esc(cl.who || "Not declared")}</div></div>
+        <div class="pf"><div class="k">℗ Copyright owner</div><div class="v big">${esc(pl.who || "Not declared")}</div></div>
+        <div class="pf"><div class="k">© Publisher</div><div class="v big">${esc(cl.who || "Not declared")}</div></div>
         ${typeof madePf === "function" ? madePf(t) : ""}
         <div class="pf"><div class="k">Edition</div><div class="v">${edition(t)}</div></div>
         <div class="pf"><div class="k">Collected</div><div class="v" id="pf-live">${plural(t.issued, "copy", "copies")}</div></div>
@@ -1143,17 +1171,19 @@ async function passportPage(id) {
     <div class="stamp">VERIFIED<br>ON CHAIN<span>#${esc(t.id)}</span></div>
   </section>
   <section class="pgrid">
-    <div class="panel"><h2>Who owns it</h2>
+    <div class="panel"><h2>Copyright</h2>
       <div class="owner-tiles">
-        <div class="owner"><div class="sym">℗</div><div class="what">The recording (master)</div><div class="who">${esc(pl.who || "Not declared")}</div><div class="yr">${pl.year ? "since " + esc(pl.year) : ""}</div></div>
-        <div class="owner"><div class="sym">©</div><div class="what">The song (composition)</div><div class="who">${esc(cl.who || "Not declared")}</div><div class="yr">${cl.year ? "since " + esc(cl.year) : ""}</div></div>
+        <div class="owner"><div class="sym">℗</div><div class="what">Copyright owner</div><div class="who">${esc(pl.who || "Not declared")}</div><div class="yr">${pl.year ? "since " + esc(pl.year) : ""}</div></div>
+        <div class="owner"><div class="sym">©</div><div class="what">Publisher</div><div class="who">${esc(cl.who || "Not declared")}</div><div class="yr">${cl.year ? "since " + esc(cl.year) : ""}</div></div>
       </div>
-      <p class="muted small" style="margin:12px 0 0">Owning a copy makes you a collector and supporter. The copyrights stay with the owners above.</p>
+      <p class="muted small" style="margin:12px 0 0">Owning a copy makes you a collector and supporter. The copyright stays with the names above.</p>
       <div class="licence-note"><b>Want to use this song?</b> For a film, ad, game, video, remix, sample or cover, ask ${esc(t.artist)} first. Licensing requests through Grant Music are coming.</div>
     </div>
     <div class="panel"><h2>Who made it</h2>
-      ${credits.length ? `<div class="credits">${credits.map(c => `<div class="role">${esc(c.role || "Credit")}</div><div class="who">${esc(c.who)}</div>`).join("")}</div>` : `<p class="muted">No credits listed yet.</p>`}
-      ${isArtistOwner(artistOf(t)) ? `<button class="btn ghost sm" style="margin-top:12px" data-editlyrics="${esc(t.id)}">✎ ${credits.length ? "Edit" : "Add"} credits</button>` : ""}
+      ${credits.song.length ? `${credits.album.length ? `<div class="sub-h">On this song</div>` : ""}${creditRows(credits.song)}` : ""}
+      ${credits.album.length ? `<div class="sub-h"${credits.song.length ? ` style="margin-top:18px"` : ""}>On the whole ${relKind(relByKey.get(t.key) || { tracks: [] }) === "EP" ? "EP" : "album"}</div>${creditRows(credits.album)}` : ""}
+      ${credits.song.length || credits.album.length ? "" : `<p class="muted">No credits listed yet.</p>`}
+      ${isArtistOwner(artistOf(t)) ? `<button class="btn ghost sm" style="margin-top:12px" data-editlyrics="${esc(t.id)}">✎ ${credits.song.length || credits.album.length ? "Edit" : "Add"} credits</button>` : ""}
     </div>
     ${typeof madePanel === "function" ? madePanel(t) : ""}
     ${(() => { const L = lyricsOf(t), own = isArtistOwner(artistOf(t)), about = L.story || String(d.about || "").trim();
@@ -1173,7 +1203,7 @@ async function passportPage(id) {
     <div class="panel wide"><h2>Collectors</h2><div id="collectors"><span class="muted">Loading…</span></div></div>
 
   </section>`;
-  if (d.backimg) { let back = false; $("#flip").onclick = () => { back = !back; $("#pass-img").src = ipfs(back ? d.backimg : t.img); }; }
+  if ($("#flip")) { let back = false; $("#flip").onclick = () => { back = !back; $("#pass-img").src = ipfs(back ? d.backimg : t.img); }; }
   $("#share-pass").onclick = () => shareModal(`${t.title} by ${t.artist}: Music Passport`, location.href);
   if (typeof fillMatch === "function") fillMatch(t);
   // other mints of the same recording (same ISRC), e.g. a test mint in another collection

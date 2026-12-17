@@ -9,7 +9,7 @@ function siPick(t) {
   const d = t.d, days = Math.max(0, (Date.now() - t.created) / 864e5);
   const fresh = Math.max(0, 1 - days / 240);                                  // newer releases rank higher
   const under = 1 / (1 + Math.log10(1 + Math.max(0, t.issued || 0)));         // fewer collects = more room to be discovered
-  const checks = [!!d.isrc, !!d.credits, !!(d.p_line && d.c_line), "allow_sync" in d, CHAIN.splits.has(t.id), !!d.about];
+  const checks = [!!d.isrc, !!d.credits, !!(rightsOf(t).pl.who && rightsOf(t).cl.who), "allow_sync" in d, CHAIN.splits.has(t.id), !!d.about];
   const passport = checks.filter(Boolean).length / checks.length;            // a complete, honest Music Passport
   const w = RADIO.weights, score = w.fresh * fresh + w.under * under + w.passport * passport;
   const why = [];

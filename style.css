@@ -844,6 +844,9 @@ details.tech-d{margin-top:16px}details.tech-d > summary{font-size:14px;color:var
 #c-plan{display:flex;flex-direction:column;gap:10px}
 
 /* ---------- v0.12.0: how it was made, the match, Submit + Review (12 Dec 2026) ---------- */
+.ex-badge{display:inline-block;margin:0 8px;padding:1px 5px;border-radius:3px;background:var(--line2);color:var(--muted);font-size:9.5px;font-weight:800;vertical-align:2px}
+.by .ex-badge{margin-left:0}
+.ex-badge+.lyr-badge,.ex-badge+.made-badge{margin-left:0}
 .made-badge{display:inline-block;margin-left:8px;padding:1px 5px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:.08em;vertical-align:2px;border:1px solid}
 .made-badge.human{color:var(--ok);border-color:rgba(94,234,212,.4)}
 .made-badge.assisted{color:var(--warn);border-color:rgba(251,191,36,.45)}

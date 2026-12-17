@@ -97,7 +97,10 @@ const declOf = (col, author) => SPL.decl.get(col + "|" + author) || null;
 // Nothing is held automatically. Lachlan's "approved" signs it off (sets its badge note); "removed" takes it down until he
 // approves it again. No AI detector is used: tested 12 Dec 2026 (SONICS alpha/beta/gamma), none could tell his 2018 studio
 // album from releases that declare AI. Scores never go public (his call). Retest any new detector the same way first.
+// looking at a release before it's signed: only on this Mac's own preview address (127.0.0.1/?preview=collection), never on the live site
+const PREVIEW = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? new URLSearchParams(location.search).get("preview") : "";
 function approvalOf(col, author) {
+  if (PREVIEW && col === PREVIEW && !SPL.dec.get(col)) return { state: "approved", preview: true, rec: declOf(col, author) };
   const dec = SPL.dec.get(col), rec = declOf(col, author), manual = typeof SPLENDOR_APPROVED !== "undefined" && Object.prototype.hasOwnProperty.call(SPLENDOR_APPROVED.collections || {}, col);
   if (dec?.state === "removed") return { state: "removed", dec, rec };
   if (dec?.state === "declined" && (!rec || rec.last <= dec.time)) return { state: "removed", dec, rec };
