@@ -1,4 +1,4 @@
-/* Grant Music: v0.17.1 (18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.18.0 (19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -80,7 +80,7 @@ const songCount = a => a.releases.reduce((n, r) => n + r.tracks.length, 0);
 /* ---------- data: every music template on XPR -> tracks -> releases -> artists ---------- */
 let TRACKS = [], RELEASES = [], ARTISTS = [];
 const byId = new Map(), relByKey = new Map(), LISTS = {};
-const CHAIN = { splits: new Map(), collects: new Map(), resales: new Map(), tokens: new Map(), paused: false, ok: false, mktOk: false, ready: Promise.resolve() };
+const CHAIN = { splits: new Map(), full: new Map(), modesOk: false, collects: new Map(), resales: new Map(), tokens: new Map(), paused: false, ok: false, mktOk: false, ready: Promise.resolve() };
 
 async function getJSON(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(r.status + " " + url);
@@ -231,6 +231,21 @@ async function bundleRow(id) {
   BUNDLES.set(id, b); return b;
 }
 /* Vibrr's split contract: registered splits + every primary collect and its payouts (same transaction). */
+/* Vibrr's "Full split" (19 Dec 2026): mode 1 = everyone in the split shares the whole first sale, not only the royalty part.
+   It only counts when the row's artist is the split's artist, the same check Vibrr's own page makes. */
+async function loadPayModes() {
+  try {
+    const full = new Map(); let lower = "";
+    for (let p = 0; p < 20; p++) {
+      const j = await (await fetch(`${RPC}/v1/chain/get_table_rows`, { method: "POST", body: JSON.stringify({ json: true, code: SPLITTER, scope: SPLITTER, table: "paymodes", limit: 500, ...(lower ? { lower_bound: lower } : {}) }) })).json();
+      if (!Array.isArray(j.rows)) return;
+      j.rows.forEach(x => { if (Number(x.mode) === 1) full.set(String(x.template_id), String(x.artist)); });
+      if (!j.more || !j.next_key || j.next_key === lower) break;
+      lower = String(j.next_key);
+    }
+    CHAIN.full = full; CHAIN.modesOk = true;
+  } catch {}
+}
 async function loadLedger() {
   let acts = null;
   for (const h of HYPERION) {
@@ -615,7 +630,7 @@ function home() {
     <section class="hero home-hero">
       <div class="eyebrow">The on-chain record store</div>
       <h1><span>Hear it.</span> <span>Own it.</span> <span>Pass it on.</span></h1>
-      <p class="hero-sub">Buy a song and you own a numbered copy, like a record. Keep it, sell it on, or share the song and earn.</p>
+      <p class="hero-sub">Buy a song and you own a numbered copy, like a record. Keep it, play it anywhere, or share the song and earn.</p>
       <div class="hero-go">${RELEASES[0] ? `<button class="btn big" data-playrel="${esc(RELEASES[0].key)}">&#9654; Start listening</button>` : ""}<button class="btn ghost big" id="home-how">How it works</button></div></section>
     ${recRels.length ? `<div class="row-head"><h2>Jump back in</h2></div><div class="grid">${recRels.map(relCard).join("")}</div>` : ""}
     <div class="row-head"><h2>Latest releases</h2><span class="muted">${plural(RELEASES.length, "release")}</span></div>
@@ -629,7 +644,7 @@ function home() {
       <div class="panel"><h3>Own it</h3><p>Every copy has its own number, and it's yours for good. The artist gets paid on the spot.</p></div>
       <div class="panel"><h3>Pass it on</h3><p>Share a song or make <a href="#/playlists">a playlist</a>. When it sells, you can earn too.</p></div>
     </div>
-    <details class="panel home-nft"><summary>Is this an NFT?</summary><p>Yes. It's the tech that proves your copy is really yours. Your copy sits in your own wallet, so nobody can take it back, and you can sell it on whenever you like. Think of it as a record with your name on the receipt.</p></details>
+    <details class="panel home-nft"><summary>Is this an NFT?</summary><p>Yes. It's the tech that proves your copy is really yours. Your copy sits in your own wallet, so nobody can take it back. It's yours to keep. Think of it as a record with your name on the receipt.</p></details>
     <p class="home-trust"><span>✓</span> Every artist is ID-verified, and every song shows how it was made. <a href="#/trust">Trust &amp; safety</a></p>
     <a class="econ-banner" href="#/for-artists" style="margin-top:34px"><div><div class="eyebrow">For artists</div><h2>Your masters stay yours</h2><div class="muted">Publish your master once. Fans buy numbered copies of it, and ${DEAL.feeBps >= 0 && DEAL.feeBps !== null ? `${+(100 - DEAL.feeBps / 100).toFixed(2)}%` : "almost all"} of every direct sale goes to you, and anyone you split with, straight away. I'm Lachlan, the first artist here. Come join me.</div></div><span class="btn">Bring your music</span></a>
     <div class="row-head"><h2>Artists to discover</h2><a class="muted" href="#/artists">All artists</a></div>
@@ -679,7 +694,7 @@ VIEWS.mix = parts => {
   view().innerHTML = `<section class="plhead">${mixArt(x, "xl")}
     <div class="plmeta"><div class="eyebrow">Grant Music playlist</div><h1>${esc(x.name)}</h1><div class="desc">${esc(x.blurb)}</div>
       <div class="muted small">${plural(tracks.length, "song")}</div>
-      <div class="actions"><button class="btn big" data-playmix="${esc(x.slug)}">&#9654; Play</button><button class="btn ghost" id="mx-shuf">&#8644; Shuffle</button><button class="btn ghost" id="mx-save">+ Save to my library</button><button class="btn ghost" id="mx-share">Share</button></div></div></section>
+      <div class="actions"><button class="btn big" data-playmix="${esc(x.slug)}">&#9654; Play</button><button class="btn ghost" id="mx-shuf">&#8644; Shuffle</button>${offAllBtn(tracks)}<button class="btn ghost" id="mx-save">+ Save to my library</button><button class="btn ghost" id="mx-share">Share</button></div></div></section>
     ${listHead()}<div class="tracks" data-list="mix" data-ctx="${esc(x.name)}">${tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1 })).join("")}</div>
     <p class="muted small" style="margin-top:18px">Chosen by people who listen, never paid for. Grant Music takes no curator share when you buy from this playlist.</p>`;
   $("#mx-shuf").onclick = () => playQueue(shuffled(tracks));
@@ -994,6 +1009,12 @@ function editArtist(name, focusTid) {
   };
 }
 
+/* Save a whole album or playlist offline: only the songs you own, as the lighter listening copy where there is one (wallet.js does the saving). */
+const offAllLabel = (ids, of) => { const some = ids.length < of ? ` (${ids.length} of ${of} you own)` : "";
+  return ids.every(i => OFF.has(i)) ? `✓ Saved offline${some}` : `⤓ Save offline${some}${ids.some(i => !byId.get(i)?.listen) ? " · large files" : ""}`; };
+const offAllBtn = tracks => { const ids = [...new Set(tracks.filter(t => OWN.has(t.id)).map(t => t.id))], of = new Set(tracks.map(t => t.id)).size;
+  return ids.length ? `<button class="btn ghost" data-offall="${esc(ids.join(","))}" data-of="${of}">${esc(offAllLabel(ids, of))}</button>` : ""; };
+
 async function release(key) {
   const r = relByKey.get(key); if (!r) return notFound();
   const d = r.d, t0 = r.tracks[0]; LISTS.rel = r.tracks;
@@ -1008,7 +1029,7 @@ async function release(key) {
         ${typeof releaseMadePill === "function" ? releaseMadePill(r) : ""}<span class="pill hot">${edition(t0)}</span>${price ? `<span class="pill">${price}</span>` : ""}${r.tracks.some(isExplicit) ? `<span class="pill">Explicit</span>` : ""}</div>
       <div class="actions">
         <button class="btn big" id="play-rel">&#9654; Play</button>
-        <button class="btn ghost" id="shuf-rel">&#8644; Shuffle</button>
+        <button class="btn ghost" id="shuf-rel">&#8644; Shuffle</button>${offAllBtn(r.tracks)}
         <button class="btn ghost" data-save="${esc(r.tracks.map(t => t.id).join(","))}" data-label="${esc(`${r.title} · ${plural(r.tracks.length, "song")}`)}">+ Save to playlist</button>
         <button class="btn ghost" id="share">Share</button>
         <span id="rel-album" class="rel-album"></span>
@@ -1123,8 +1144,9 @@ function feeLegs() {
   return [{ who: DEAL.feeAcc, name: "Vibrr", pct: fee - ours, roles: ["Market fee"] },
     ...(ours > 0 ? [{ who: PARTNER.payout, name: "Grant Music", pct: ours, roles: ["Market fee"] }] : [])].filter(l => l.pct > 0);
 }
-function withFee(legs) {                  // the fee comes out of the artist's part only
+function withFee(legs, full) {            // Standard: the fee comes out of the artist's part only. Full split: it comes off first, then everyone shares the rest
   const fee = feeLegs(); if (!fee.length) return legs;
+  if (full) { const keep = 1 - fee.reduce((n, l) => n + l.pct, 0) / 100; return [...legs.map(l => ({ ...l, pct: l.pct * keep })), ...fee]; }
   const out = legs.map(l => ({ ...l })), art = out.find(l => l.roles.includes("Artist")) || out[0];
   if (art) art.pct = Math.max(0, art.pct - fee.reduce((n, l) => n + l.pct, 0));
   return [...out, ...fee];
@@ -1148,6 +1170,10 @@ function payShares(t) {
   if (sp) {
     const roy = sp.royalty_bps / 100, m = new Map();
     const add = (who, pct, role) => { const x = m.get(who) || { who, pct: 0, roles: [] }; x.pct += pct; if (!x.roles.includes(role)) x.roles.push(role); m.set(who, x); };
+    if (CHAIN.full.get(t.id) === sp.artist) {
+      sp.wallets.forEach((w, i) => { if (w && +sp.bps[i] > 0) add(w, sp.bps[i] / 100, w === sp.artist ? "Artist" : "Collaborator share"); });
+      return { src: "chain", sp, full: true, legs: [...m.values()] };
+    }
     add(sp.artist, 100 - roy, "Artist");
     sp.wallets.forEach((w, i) => add(w, roy * (sp.bps[i] || 0) / 10000, "Collaborator share"));
     return { src: "chain", sp, legs: [...m.values()] };
@@ -1156,6 +1182,8 @@ function payShares(t) {
   if (c.length) return { src: "declared", legs: c.map(x => ({ who: x.w, pct: +x.s, roles: [x.r || "Contributor"] })) };
   return { src: "owner", legs: [{ who: t.author, pct: 100, roles: ["Artist"] }] };
 }
+// more than one person in the split, and Vibrr's Standard / Full split setting couldn't be read: say so rather than show a wrong number
+const sharesUnsure = ps => ps.src === "chain" && ps.sp.wallets.length > 1 && !CHAIN.modesOk;
 const splitBar = legs => `<div class="splitbar">${legs.map((l, i) => `<span style="width:${Math.max(0, l.pct)}%;background:${COLORS[i % COLORS.length]}" title="${esc(l.name || personName(l.who))} ${+l.pct.toFixed(2)}%"></span>`).join("")}</div>`;
 /* privacy by default: wallets that belong to an artist show as the artist's name (wallet names only in Technical details) */
 function artistNameFor(acc) { for (const a of ARTISTS) if (a.accounts.has(acc)) return a.name; return ""; }
@@ -1250,19 +1278,20 @@ async function passportPage(id) {
 }
 function renderPaid(t) {
   const el = $("#paid"); if (!el) return;
-  const d = t.d, price = +d.sale_price || 0, cur = d.sale_currency || "XPR", ps = payShares(t), legs = ps.src === "chain" ? withFee(ps.legs) : ps.legs;
+  const d = t.d, price = +d.sale_price || 0, cur = d.sale_currency || "XPR", ps = payShares(t), legs = ps.src === "chain" ? withFee(ps.legs, ps.full) : ps.legs;
   const col = (CHAIN.collects.get(t.id) || []).slice().sort((a, b) => b.time - a.time), res = (CHAIN.resales.get(t.id) || []).slice().sort((a, b) => b.time - a.time);
   const tot = new Map(); col.forEach(c => c.outs.forEach(o => { if (!outRole(o, c)) tot.set(o.q.sym, (tot.get(o.q.sym) || 0) + o.q.n); }));
-  const head = ps.src === "chain" ? `Every collect pays these people automatically <span class="pill ok">✓ locked in since ${date(ps.sp.time)}</span>`
+  const head = ps.full ? `Everyone in this song's split shares the whole sale <span class="pill ok">✓ on chain</span>`
+    : ps.src === "chain" ? `Every collect pays these people automatically <span class="pill ok">✓ locked in since ${date(ps.sp.time)}</span>`
     : ps.src === "declared" ? `The shares the artist has listed <span class="pill">not locked in yet</span>`
     : `No shares set yet <span class="pill">sales go to the artist</span>`;
   const declared = contribs(d), showDeclared = ps.src === "chain" && declared.some(c => !ps.legs.find(l => l.who === c.w));
   el.innerHTML = `
     <div class="sub-h">${head}</div>
     ${splitBar(legs)}${legRows(legs, price, cur)}
-    ${price ? `<p class="muted small">Shown for a collect at the listed price of ${esc(money(price, cur))}${legs !== ps.legs ? `, with Vibrr's ${+(DEAL.feeBps / 100).toFixed(2)}% market fee${DEAL.registered ? ", half of it to Grant Music" : ""}. The fee comes out of the artist's part: you pay the listed price` : ""}.</p>` : ""}
+    ${price ? `<p class="muted small">Shown for a collect at the listed price of ${esc(money(price, cur))}${legs !== ps.legs ? `, with Vibrr's ${+(DEAL.feeBps / 100).toFixed(2)}% market fee${DEAL.registered ? ", half of it to Grant Music" : ""}. ${ps.full ? "The fee comes off first, then everyone shares the rest" : "The fee comes out of the artist's part"}: you pay the listed price` : ""}.</p>` : ""}
     ${showDeclared ? `<p class="muted small">The Passport also credits ${declared.filter(c => !ps.legs.find(l => l.who === c.w)).map(c => esc(c.w)).join(", ")}; the on-chain split above is what actually pays out.</p>` : ""}
-    ${t.fee ? `<div class="sub-h">On every resale</div><p style="margin:0"><b>${num(t.fee * 100)}%</b> of the resale price goes back to ${personChip(t.author)}.</p>` : ""}
+    ${sharesUnsure(ps) ? `<p class="err">Couldn't check how this song's shares are paid right now, so these numbers may be out. Try again in a minute.</p>` : ""}
     <details class="tech-d"><summary>Payment history (${col.length + res.length})</summary>
     ${tot.size || res.length ? `<div class="totals">${[...tot.entries()].map(([s, n]) => `<div class="stat"><b>${esc(money(n, s))}</b><span>paid to the people who made it</span></div>`).join("")}${col.length ? `<div class="stat"><b>${col.length}</b><span>paid collect${col.length === 1 ? "" : "s"}</span></div>` : ""}${res.length ? `<div class="stat"><b>${res.length}</b><span>resale${res.length === 1 ? "" : "s"}</span></div>` : ""}</div>` : ""}
     <div class="ledger">
@@ -1351,7 +1380,7 @@ function playlistPage(id, editNow) {
       ${p.liked ? `<h1>Liked Songs</h1>` : `<h1 class="editable" id="pl-name" title="Click to rename">${esc(p.name)}</h1>`}
       ${p.liked ? "" : `<div class="desc editable${p.desc ? "" : " muted"}" id="pl-desc" title="Click to edit">${p.desc ? esc(p.desc) : "Add a description"}</div>`}
       <div class="muted small">${p.curator ? `Curated by ${acctLink(p.curator)}${p.via?.length ? ` · shared by ${acctLink(p.via[p.via.length - 1])}` : ""} · ` : m ? `${acctLink(m)} · ` : ""}${plural(tracks.length, "song")} · ${plural(artistsN, "artist")}</div>
-      <div class="actions">${tracks.length ? `<button class="btn big" id="pl-play">&#9654; Play</button><button class="btn ghost" id="pl-shuf">&#8644; Shuffle</button>` : ""}
+      <div class="actions">${tracks.length ? `<button class="btn big" id="pl-play">&#9654; Play</button><button class="btn ghost" id="pl-shuf">&#8644; Shuffle</button>${offAllBtn(tracks)}` : ""}
         ${p.liked ? "" : `${tracks.length ? `<button class="btn ghost" id="pl-share">Share &amp; earn</button>` : ""}<button class="btn ghost" id="pl-del">Delete</button>`}</div>
       <div id="pl-confirm"></div></div></section>
     ${p.brief === BRIEF.id ? `<section class="brief" style="margin:22px 0 8px"><div><span class="closes">Brief #${BRIEF.no} entry · closes ${esc(briefCloses().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" }))}</span><h2>${esc(BRIEF.title)}</h2>
@@ -1436,7 +1465,7 @@ function sharedView(raw) {
   view().innerHTML = `<section class="plhead">${mosaic(ids, "mosaic xl")}
     <div class="plmeta"><div class="eyebrow">Shared playlist</div><h1>${esc(name)}</h1>${desc ? `<div class="desc">${esc(desc)}</div>` : ""}
       <div class="muted small">${curator ? `Curated by ${acctLink(curator)}` : "Shared with you"}${sharer ? ` · shared by ${acctLink(sharer)}` : ""} · ${plural(tracks.length, "song")}</div>
-      <div class="actions"><button class="btn big" id="sh-play">&#9654; Play</button><button class="btn ghost" id="sh-shuf">&#8644; Shuffle</button><button class="btn ghost" id="sh-save">+ Save to my library</button><button class="btn ghost" id="sh-pass">Pass it on</button></div></div></section>
+      <div class="actions"><button class="btn big" id="sh-play">&#9654; Play</button><button class="btn ghost" id="sh-shuf">&#8644; Shuffle</button>${offAllBtn(tracks)}<button class="btn ghost" id="sh-save">+ Save to my library</button><button class="btn ghost" id="sh-pass">Pass it on</button></div></div></section>
     ${listHead()}<div class="tracks" data-list="shared">${tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1 })).join("")}</div>
     ${curator ? `<div class="note">Collect a song here and the share its artist chose (Grant Music's standard is <b>20%</b>) goes ${sharer ? `half to ${acctLink(curator)}, who made this playlist, and half to ${acctLink(sharer)}, who shared it with you` : `to ${acctLink(curator)}, who made this playlist`}, in the same transaction. The rest goes to the artist's Passport split. <a href="#/playlists/economy" style="color:var(--accent)">The playlisting economy</a></div>` : ""}`;
   if (tracks[0]) setAmbient(tracks[0].img);
@@ -1886,7 +1915,7 @@ function forArtists() {
     <div class="actions"><a class="btn big" href="#/submit">Submit your music</a><a class="btn ghost" href="#/artist/${enc(lgs)}">${prof.avatar ? `<img src="${esc(imgUrl(prof.avatar))}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:-6px">` : ""}Hear my music</a></div></section>
   <div class="fa-grid">
     ${card("♫", "A page that's really yours", "Your photos, bio, videos, links and every release in one place. Change it whenever you like, free, forever.")}
-    ${card("$", "Paid straight away", "When a fan collects a song, you're paid in that moment, and your collaborators get their share automatically." + (DEAL.feeBps > 0 ? ` The only cut on a first sale is Vibrr's ${+(DEAL.feeBps / 100).toFixed(2)}% market fee${DEAL.registered ? ", and part of it keeps Grant Music running" : ""}.` : ""))}
+    ${card("$", "Paid straight away", "When a fan collects a song, you're paid in that moment, and so is everyone else in the song's split." + (DEAL.feeBps > 0 ? ` The only cut on a first sale is Vibrr's ${+(DEAL.feeBps / 100).toFixed(2)}% market fee${DEAL.registered ? ", and part of it keeps Grant Music running" : ""}.` : ""))}
     ${card("✓", "Recorded by people", "AI-generated music isn't welcome here. Every song shows how it was made: recorded completely by people, or by people assisted with AI, in the artist's own words. You sign it yourself, on chain.")}
     ${card("≡", "The match, for everyone to see", "Your ISRC codes are checked against the public streaming record, so listeners can see it's the same music you have on Spotify and Apple Music.")}
     ${card("✎", "Your lyrics, your words", "Add your lyrics and the story behind each song yourself. Nobody charges you to show your own words next to your own music.")}
@@ -2071,7 +2100,7 @@ function route(keep) {
     document.body.insertAdjacentHTML("beforeend", `<a class="embed-brand" target="_blank" rel="noopener" href="${esc(location.pathname + location.hash)}"><img class="s-mark" src="icons/grant-g.svg" alt=""><b>Grant Music</b> ↗</a>`);
   }
   try { await load(); } catch (e) { view().innerHTML = `<p class="muted">Couldn't read the XPR Network right now (${esc(e.message)}). Try again in a minute.</p>`; return; }
-  CHAIN.ready = Promise.all([loadLedger(), loadDeal()]);
+  CHAIN.ready = Promise.all([loadLedger(), loadDeal(), loadPayModes()]);
   window.addEventListener("hashchange", () => route());
   route();
   if (typeof loadOwned === "function" && me()) loadOwned();

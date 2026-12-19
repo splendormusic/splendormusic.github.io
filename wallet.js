@@ -1,4 +1,4 @@
-/* Grant Music: WebAuth sign-in, what you own, collecting in-app, offline songs and downloads (v0.17.1).
+/* Grant Music: WebAuth sign-in, what you own, collecting in-app, offline songs and downloads (v0.18.0).
    Collecting = the same on-chain flow Vibrr uses: you send the song's exact on-chain price to Vibrr's split contract with the memo
    "mint,<template>" (or "album,<bundle>" for a whole album), plus ",via:<a>+<b>" for curators and ",ref:splendor" for a sale
    made here. In that one transaction it pays the artist's split, any curators and the market fee, and mints a fresh copy to you.
@@ -184,24 +184,32 @@ function legsWithCurators(legs, curators, bps) {
   out.splice(at < 0 ? out.length : at, 0, ...curators.map(c => ({ who: c, pct: pct / curators.length, roles: ["Curator"] })));
   return out;
 }
-const viaNote = (bps, curators, checked) => {
+// who gets what from one sale. Standard: fee + curators come out of the artist's part. Full split: they come off first, then everyone shares the rest
+function saleLegs(ps, curators = [], bps = 0) {
+  if (ps.src !== "chain") return legsWithCurators(withFee(ps.legs), curators, bps);
+  if (!ps.full) return legsWithCurators(withFee(ps.legs), curators, bps);
+  const fee = feeLegs(), cut = curators.length && bps > 0 ? bps / 100 : 0, rest = Math.max(0, 100 - cut - fee.reduce((n, l) => n + l.pct, 0));
+  return [...ps.legs.map(l => ({ ...l, pct: l.pct * rest / 100 })), ...(cut ? curators.map(c => ({ who: c, pct: cut / curators.length, roles: ["Curator"] })) : []), ...fee];
+}
+const viaNote = (bps, curators, checked, full) => {
+  const from = full ? "before everyone's shares" : "from the artist's part";
   const v = viaAccts(); if (!v.length || !(bps > 0) || !CUR.live) return "";
   const pc = num(bps / 100), one = v.length === 1, out = v.filter(x => !curators.includes(x));
-  if (checked && curators.length) return `<div class="note ok-note" style="margin:0">You came through <b>${esc(atNames(curators))}</b>'s link: they ${curators.length > 1 ? "share" : "get"} <b>${esc(pc)}%</b>${curators.length > 1 ? " equally" : ""}, from the artist's part.${out.length ? ` ${esc(atNames(out))} can't be credited on this one.` : ""}</div>`;
+  if (checked && curators.length) return `<div class="note ok-note" style="margin:0">You came through <b>${esc(atNames(curators))}</b>'s link: they ${curators.length > 1 ? "share" : "get"} <b>${esc(pc)}%</b>${curators.length > 1 ? " equally" : ""}, ${from}.${out.length ? ` ${esc(atNames(out))} can't be credited on this one.` : ""}</div>`;
   if (checked) return `<div class="muted small">You came here through ${esc(atNames(v))}'s link, but they can't be credited on this one (a curator can't be the buyer, and both of you need XPR's identity check). It's a normal collect: nothing changes for you.</div>`;
-  return `<div class="muted small">You came here through ${esc(atNames(v))}'s link. Once you sign in we check you're ${one ? "both" : "all"} verified, and if so they ${one ? "get" : "share"} ${esc(pc)}% of the price from the artist's part.</div>`;
+  return `<div class="muted small">You came here through ${esc(atNames(v))}'s link. Once you sign in we check you're ${one ? "both" : "all"} verified, and if so they ${one ? "get" : "share"} ${esc(pc)}% of the price, ${from}.</div>`;
 };
 // an album's split: every song's own split, weighted by that song's part of the album price
-function albumLegs(b) {
+function albumLegs(b, curators = [], bps = 0) {
   const sh = (b?.shares || []).map(x => parseFloat(x) || 0), tot = sh.reduce((n, x) => n + x, 0), m = new Map();
   if (!(tot > 0) || sh.length !== b.template_ids.length) return null;
   for (let i = 0; i < sh.length; i++) {
     const t = byId.get(String(b.template_ids[i])); if (!t) return null;
     const ps = payShares(t); if (ps.src !== "chain") return null;
-    withFee(ps.legs).forEach(l => { const k = l.who + "|" + (l.name || ""), x = m.get(k) || { ...l, pct: 0, roles: [] };
+    saleLegs(ps, curators, bps).forEach(l => { const k = l.who + "|" + (l.name || (l.roles[0] === "Curator" ? "curator" : "")), x = m.get(k) || { ...l, pct: 0, roles: [] };
       x.pct += l.pct * sh[i] / tot; l.roles.forEach(r => { if (!x.roles.includes(r)) x.roles.push(r); }); m.set(k, x); });
   }
-  return [...m.values()].sort((x, y) => !!x.name - !!y.name);
+  return [...m.values()].sort((x, y) => (x.name ? 2 : x.roles[0] === "Curator" ? 1 : 0) - (y.name ? 2 : y.roles[0] === "Curator" ? 1 : 0));
 }
 
 /* one payment, start to finish: sign in -> show exactly what will be signed -> approve -> a clear result.
@@ -285,6 +293,7 @@ async function findTransfer(p) {
   return { checked: false };
 }
 
+const UNSURE = `<div class="muted small">We couldn't check how this song's shares are paid right now, so these numbers may be out. The price you pay is right.</div>`;
 async function collect(id, again) {
   const t = byId.get(String(id)); if (!t) return;
   const ci = collectInfo(t, again); if (!ci.ok) { toast(ci.why); return; }
@@ -292,18 +301,18 @@ async function collect(id, again) {
   const planHtml = (label, qty, legs, price, sym, memo, note) => `
       <div class="psong"><img src="${esc(ipfs(t.img))}" alt=""><div class="m"><b>${esc(t.title)}</b><span class="muted small">A fresh copy is minted straight to your account</span></div><b>${esc(label)}<small class="muted" style="display:block;font-weight:500;font-size:11px">${esc(qty)}</small></b></div>
       ${note}
-      <div class="sub-h" style="margin:4px 0 0">Where your ${esc(label)} goes</div>${legRows(legs, price, sym)}
+      <div class="sub-h" style="margin:4px 0 0">Where your ${esc(label)} goes</div>${legRows(legs, price, sym)}${sharesUnsure(payShares(t)) ? UNSURE : ""}
       <div class="muted small">You'll approve the exact transfer in WebAuth: ${esc(qty)} to <span class="mono">${SPLITTER}</span> with memo <span class="mono">${esc(memo)}</span>. Grant Music never holds your money.</div>`;
   const m = modal(`<div class="m-head"><div><h3>Collect “${esc(t.title)}”</h3><div class="muted small">${esc(t.artist)} · ${esc(edition(t))}</div></div><button class="x" data-mclose>&times;</button></div>
-    <div class="m-body"><div id="c-plan">${planHtml(ci.label, ci.qty, withFee(ps.legs), ci.p.amt, ci.p.sym, buildMemo(`mint,${t.id}`, []), viaNote(bps0, [], false))}</div><div id="c-status" class="err"></div></div>
+    <div class="m-body"><div id="c-plan">${planHtml(ci.label, ci.qty, saleLegs(ps), ci.p.amt, ci.p.sym, buildMemo(`mint,${t.id}`, []), viaNote(bps0, [], false, ps.full))}</div><div id="c-status" class="err"></div></div>
     <div class="m-foot"><button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="c-go">Sign in with WebAuth to collect</button></div>`);
   payFlow(m, {
     key: "pend:mint," + t.id,
     async plan(buyer) {
       const p = await freshPrice(t.id); if (!p) throw new Error("This song isn't for sale on Vibrr's contract right now.");
-      const [bps] = await Promise.all([viaAccts().length ? songShare(t.id) : 0, curation(), loadDeal(true)]), curators = await pickCurators(buyer, bps);
+      const [bps] = await Promise.all([viaAccts().length ? songShare(t.id) : 0, curation(), loadDeal(true), loadPayModes()]), curators = await pickCurators(buyer, bps), now = payShares(t);
       const memo = buildMemo(`mint,${t.id}`, curators), label = money(p.amt, p.sym);
-      return { contract: p.contract, to: SPLITTER, qty: p.price, memo, label, html: planHtml(label, p.price, legsWithCurators(withFee(ps.legs), curators, bps), p.amt, p.sym, memo, viaNote(bps, curators, true)) };
+      return { contract: p.contract, to: SPLITTER, qty: p.price, memo, label, html: planHtml(label, p.price, saleLegs(now, curators, bps), p.amt, p.sym, memo, viaNote(bps, curators, true, now.full)) };
     },
     done(trx) {
       t.issued++;
@@ -341,27 +350,27 @@ async function renderAlbumOffer(r) {
 async function albumCollect(col) {
   const a = ALBUM.get(col), r = RELNOW; if (!a || !r) return;
   const kind = a.ids.length <= 7 ? "EP" : "album", owned = a.ids.filter(id => OWN.has(id)).length;
-  const planHtml = (bp, oneByOne, memo, note, curators = [], bps = 0) => { const legs = albumLegs(a.b); return `
+  const planHtml = (bp, oneByOne, memo, note, curators = [], bps = 0) => { const legs = albumLegs(a.b, curators, bps); return `
       <div class="psong"><img src="${esc(ipfs(r.img))}" alt=""><div class="m"><b>${esc(r.title)}</b><span class="muted small">${plural(a.ids.length, "song")}: one fresh copy of each, minted to your account in track order</span></div><b>${esc(money(bp.amt, bp.sym))}<small class="muted" style="display:block;font-weight:500;font-size:11px">${esc(bp.price)}</small></b></div>
       ${oneByOne > bp.amt ? `<div class="muted small">One by one these songs cost ${esc(money(oneByOne, bp.sym))}: the ${kind} saves you ${esc(money(oneByOne - bp.amt, bp.sym))}.</div>` : ""}
       ${owned ? `<div class="muted small">You already own ${owned} of these. The ${kind} still mints a fresh copy of every song.</div>` : ""}
       ${note}
-      ${legs ? `<div class="sub-h" style="margin:4px 0 0">Where your ${esc(money(bp.amt, bp.sym))} goes</div>${legRows(legsWithCurators(legs, curators, bps), bp.amt, bp.sym)}` : ""}
+      ${legs ? `<div class="sub-h" style="margin:4px 0 0">Where your ${esc(money(bp.amt, bp.sym))} goes</div>${legRows(legs, bp.amt, bp.sym)}${a.songs.some(t => sharesUnsure(payShares(t))) ? UNSURE : ""}` : ""}
       <div class="muted small">Each song's part of the price follows that song's own split on its Music Passport, so co-writers are paid per song. You'll approve one transfer in WebAuth: ${esc(bp.price)} to <span class="mono">${esc(a.b.pay_to)}</span> with memo <span class="mono">${esc(memo)}</span>. Grant Music never holds your money.</div>`; };
   const bps0 = viaAccts().length ? +a.b.curator_bps || 0 : 0;
   await Promise.all([curation(), loadDeal()]);
   const m = modal(`<div class="m-head"><div><h3>Collect the ${kind}</h3><div class="muted small">${esc(r.title)} · ${esc(r.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
-    <div class="m-body"><div id="c-plan">${planHtml(a.bp, a.oneByOne, buildMemo(a.b.memo, []), viaNote(bps0, [], false))}</div><div id="c-status" class="err"></div></div>
+    <div class="m-body"><div id="c-plan">${planHtml(a.bp, a.oneByOne, buildMemo(a.b.memo, []), viaNote(bps0, [], false, a.songs.some(t => payShares(t).full)))}</div><div id="c-status" class="err"></div></div>
     <div class="m-foot"><button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="c-go">Sign in with WebAuth to collect</button></div>`);
   payFlow(m, {
     key: "pend:album," + col,
     async plan(buyer) {
-      await Promise.all([curation(), loadDeal(true)]); if (!CUR.live) throw new Error("Album collecting is switched off on Vibrr right now. You can still collect songs one by one.");
+      await Promise.all([curation(), loadDeal(true), loadPayModes()]); if (!CUR.live) throw new Error("Album collecting is switched off on Vibrr right now. You can still collect songs one by one.");
       const b = await albumBundle(col); if (!bundleOk(b)) throw new Error("This album doesn't have an album price on Vibrr right now.");
       const bp = priceRow({ price: b.price, contract: b.token_contract }), bps = +b.curator_bps || 0;
       const curators = await pickCurators(buyer, bps), memo = buildMemo(b.memo, curators);
       a.b = b; a.bp = bp;
-      return { contract: bp.contract, to: b.pay_to, qty: b.price, memo, label: money(bp.amt, bp.sym), n: b.template_ids.length, html: planHtml(bp, a.oneByOne, memo, viaNote(bps, curators, true), curators, bps) };
+      return { contract: bp.contract, to: b.pay_to, qty: b.price, memo, label: money(bp.amt, bp.sym), n: b.template_ids.length, html: planHtml(bp, a.oneByOne, memo, viaNote(bps, curators, true, a.songs.some(t => payShares(t).full)), curators, bps) };
     },
     done(trx) {
       a.songs.forEach(s => s.issued++);
@@ -396,6 +405,7 @@ function refreshOff() {
     if (b.classList.contains("btn")) b.textContent = busy ? "Saving…" : on ? "✓ Saved offline" : "⤓ Save offline";
     b.title = busy ? "Saving for offline…" : on ? "Saved offline (click to remove)" : "Save offline";
   });
+  $$("[data-offall]").forEach(b => { const ids = b.dataset.offall.split(","); b.textContent = BATCH && ids.some(i => DL.has(i)) ? `Saving ${BATCH}…` : offAllLabel(ids, +b.dataset.of); });
   const n = $("#off-count"); if (n) n.textContent = OFF.size;
 }
 async function toggleOffline(id) {
@@ -415,9 +425,11 @@ async function toggleOffline(id) {
   DL.delete(t.id); refreshOff();
 }
 async function saveAllOffline(ids, quiet) {
-  const todo = ids.filter(id => !OFF.has(id) && !DL.has(id)); if (!todo.length) { if (!quiet) toast("Everything you own is already on this device ✓"); return; }
-  for (let i = 0; i < todo.length; i++) { BATCH = `${i + 1} of ${todo.length}`; await toggleOffline(todo[i]); }
-  BATCH = ""; toast(`Done: ${plural(todo.length, "song")} saved to this device`); meter();
+  if (BATCH) { if (!quiet) toast("Still saving your last lot. Try again when it's done."); return; }
+  const todo = ids.filter(id => !OFF.has(id) && !DL.has(id)); if (!todo.length) { if (!quiet) toast("Already on this device ✓ To remove a song, tap its ✓ in your offline music"); return; }
+  for (let i = 0; i < todo.length; i++) { if (OFF.has(todo[i])) continue; BATCH = `${i + 1} of ${todo.length}`; await toggleOffline(todo[i]); }
+  BATCH = ""; refreshOff(); const ok = todo.filter(id => OFF.has(id)).length;
+  toast(ok === todo.length ? `Done: ${plural(ok, "song")} saved to this device` : `Saved ${ok} of ${todo.length}. The rest didn't save: check your signal and space, then try again`); meter();
 }
 let BATCH = "";
 async function meter() {
@@ -477,6 +489,7 @@ offlineInit().then(refreshOff);
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-collect]"); if (c && c.dataset.collect) { e.preventDefault(); collect(c.dataset.collect, !!c.dataset.again); return; }
   const al = e.target.closest("[data-album]"); if (al) { e.preventDefault(); albumCollect(al.dataset.album); return; }
+  const oa = e.target.closest("[data-offall]"); if (oa) { e.preventDefault(); saveAllOffline(oa.dataset.offall.split(",")); return; }
   const o = e.target.closest("[data-offline]"); if (o) { e.preventDefault(); toggleOffline(o.dataset.offline); return; }
   const d = e.target.closest("[data-dl]"); if (d) { e.preventDefault(); downloadFile(d.dataset.dl); }
 });
