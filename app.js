@@ -1,4 +1,4 @@
-/* Grant Music: v0.18.1 (20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.18.2 (20 Dec 2026: our half of the fee can be paid to @splendor or @grantmusic. v0.18.1 20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -1108,9 +1108,9 @@ function mrz(t) {
    Vibrr's split contract takes a market fee out of the artist's part (the buyer pays the same price). When a collect carries
    our partner tag, half of that fee goes to Grant Music in the same transaction. Nothing here is typed in by hand: the fee, the
    tag's payout account and its share are read from the contract's own tables, and the tag is only used once the contract
-   says it pays the account below. */
-const PARTNER = { tag: "grantmusic", payout: "splendor" };
-const DEAL = { feeBps: null, feeAcc: "vibrrfees", shareBps: 0, registered: false, at: 0, loading: null };
+   says it pays one of the accounts below: both are Grant Music's own (the payout is moving from @splendor to @grantmusic). */
+const PARTNER = { tag: "grantmusic", payouts: ["splendor", "grantmusic"] };
+const DEAL = { feeBps: null, feeAcc: "vibrrfees", shareBps: 0, registered: false, payout: "", at: 0, loading: null };
 const bpsOk = x => Number.isInteger(+x) && +x >= 0 && +x <= 10000;
 async function splitRows(body) {
   for (const h of [RPC, "https://proton.eosusa.io"]) {
@@ -1129,7 +1129,8 @@ function loadDeal(force) {
       const cfg = c[0] || {}, row = p.find(x => x.partner === PARTNER.tag);
       DEAL.feeBps = bpsOk(cfg.market_fee_bps) ? +cfg.market_fee_bps : null;
       if (isAcct(cfg.vibrrfees)) DEAL.feeAcc = String(cfg.vibrrfees);
-      DEAL.registered = !!row && row.payout === PARTNER.payout && bpsOk(row.fee_share_bps);
+      DEAL.registered = !!row && PARTNER.payouts.includes(row.payout) && bpsOk(row.fee_share_bps);
+      DEAL.payout = DEAL.registered ? row.payout : "";
       DEAL.shareBps = DEAL.registered ? +row.fee_share_bps : 0;
       DEAL.at = Date.now();
     } catch {}
@@ -1142,7 +1143,7 @@ function feeLegs() {
   if (!(DEAL.feeBps > 0)) return [];
   const fee = DEAL.feeBps / 100, ours = DEAL.registered ? fee * DEAL.shareBps / 10000 : 0;
   return [{ who: DEAL.feeAcc, name: "Vibrr", pct: fee - ours, roles: ["Market fee"] },
-    ...(ours > 0 ? [{ who: PARTNER.payout, name: "Grant Music", pct: ours, roles: ["Market fee"] }] : [])].filter(l => l.pct > 0);
+    ...(ours > 0 ? [{ who: DEAL.payout, name: "Grant Music", pct: ours, roles: ["Market fee"] }] : [])].filter(l => l.pct > 0);
 }
 function withFee(legs, full) {            // Standard: the fee comes out of the artist's part only. Full split: it comes off first, then everyone shares the rest
   const fee = feeLegs(); if (!fee.length) return legs;
@@ -1885,7 +1886,7 @@ VIEWS.trust = async () => {
     <div class="panel"><h2>Check it yourself</h2>
       ${row("The WebAuth window tells the truth", "Before you approve, WebAuth shows the app name, the amount, who receives it (vibrrsplit, Vibrr's split contract) and the memo: mint,&lt;song&gt; for a song or album,&lt;number&gt; for a whole album, with ,via:&lt;curator&gt; added when someone's link brought you" + (DEAL.registered ? ` and ,ref:${PARTNER.tag} to show the sale happened here` : "") + ". Nothing moves until you approve.")}
       ${row("Every collect is public", pr ? `Like this one: on ${date(pr.time)} @${esc(pr.buyer)} collected Pristine for ${num(pr.paid.n)} ${esc(pr.paid.sym)} and the split paid out in the same transaction. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/transaction/${enc(pr.trx)}">Look it up ↗</a>` : "Every payout is listed on the song's Music Passport with a link to the transaction.")}
-      ${DEAL.feeBps > 0 ? row("Every fee is shown", `Vibrr's contract takes a ${+(DEAL.feeBps / 100).toFixed(2)}% market fee on first sales, out of the artist's part. ${DEAL.registered ? `On sales made here, ${+(DEAL.shareBps / 100).toFixed(2)}% of that fee goes to @${esc(PARTNER.payout)}, which is how Grant Music earns. It's the same account that approves releases, so both are public.` : "Grant Music takes nothing."}`) : ""}
+      ${DEAL.feeBps > 0 ? row("Every fee is shown", `Vibrr's contract takes a ${+(DEAL.feeBps / 100).toFixed(2)}% market fee on first sales, out of the artist's part. ${DEAL.registered ? `On sales made here, ${+(DEAL.shareBps / 100).toFixed(2)}% of that fee goes to @${esc(DEAL.payout)}, which is how Grant Music earns. ${DEAL.payout === (typeof CURATOR !== "undefined" ? CURATOR : "splendor") ? "It's the same account that approves releases, so both are public." : "It's a public account, so anyone can check it."}` : "Grant Music takes nothing."}`) : ""}
       ${row("Every release is declared on chain", `Artists sign how their music was made from their own wallet, and every decision Grant Music makes is a public transaction from @${esc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}. <a target="_blank" rel="noopener" style="color:var(--accent)" href="${EXPLORER}/account/${enc(typeof CURATOR !== "undefined" ? CURATOR : "splendor")}">Check them ↗</a>`)}
       ${row("Every song gets the same SI check", `The artist's signed declaration, the ISRC match and a copy check on every Passport, plus listener reports. The same for everyone. <a href="#/si" style="color:var(--accent)">How it works</a>`)}
       ${row("Your music is yours on chain", "Each copy you collect is an NFT in your own XPR account. It shows on Vibrr, explorers and any XPR app, not just here.")}
