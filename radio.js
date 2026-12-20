@@ -25,7 +25,7 @@ function spread(list, perArtist = RADIO.perArtist, max = 25) {
 }
 function radioStations() {
   const bySi = TRACKS.slice().sort((a, b) => siPick(b).score - siPick(a).score);
-  const st = [{ slug: "new-talent", name: "New Talent", blurb: "Newer artists still waiting to be discovered, picked by our open rules.", tracks: spread(bySi, 2, 25), h: 300 },
+  const st = [{ slug: "new-talent", name: "New Talent", blurb: "Newer artists still waiting to be discovered.", tracks: spread(bySi, 2, 25), h: 300 },
               { slug: "fresh", name: "Fresh Drops", blurb: "The newest releases on Grant Music.", tracks: spread(TRACKS.slice().sort((a, b) => b.created - a.created), 3, 25), h: 190 }];
   const g = new Map();
   TRACKS.forEach(t => String(t.d.genre || "").split(/[|,]/).map(x => x.trim()).filter(x => x && x.length < 24)
@@ -57,25 +57,25 @@ function playStation(slug, start = 0) {
 function radioHome() {
   const st = radioStations();
   view().innerHTML = `
-  <section class="manifesto" style="padding:38px 36px"><div class="eyebrow">Grant Radio</div><h1 style="font-size:44px">Free listening. Picked by open rules, never by payola.</h1>
-    <p>No account needed, nothing to buy. Every station is chosen by published rules that read the chain, so nobody can pay their way on, and every song has a Collect button if it moves you.</p>
+  <section class="manifesto" style="padding:38px 36px"><div class="eyebrow">Grant Radio</div><h1 style="font-size:44px">Free listening. Nobody can pay their way on.</h1>
+    <p>No account needed, nothing to buy. For now, songs are sorted by the open rules below. The plan is for a person to listen to every song before it goes on. Every song has a Collect button if it moves you.</p>
     <div class="actions"><button class="btn big" data-station="new-talent">&#9654; Play New Talent</button><a class="btn ghost" href="#/radio/submit">Artists: submit your music</a></div></section>
   <div class="row-head"><h2>Stations</h2><span class="muted small">${plural(st.length, "station")}</span></div>
   <div class="grid">${st.map(stationCard).join("")}</div>
   <div class="pgrid">
     <div class="panel"><h2>How the picks are made</h2>
-      <p class="muted" style="margin-top:0">Open rules, same for everyone. Every input is public chain data.</p>
+      <p class="muted" style="margin-top:0">For now, these open rules sort the songs, the same for everyone. Every input is public chain data.</p>
       <div class="legs">
         <div class="leg"><span class="sw" style="background:var(--c1)"></span><b style="font-family:Inter;font-size:14px">Fresh</b><span class="r">newer releases rank higher</span><b>${RADIO.weights.fresh * 100}%</b></div>
         <div class="leg"><span class="sw" style="background:var(--c2)"></span><b style="font-family:Inter;font-size:14px">Undiscovered</b><span class="r">fewer collects = more room to grow</span><b>${RADIO.weights.under * 100}%</b></div>
         <div class="leg"><span class="sw" style="background:var(--c3)"></span><b style="font-family:Inter;font-size:14px">Complete Passport</b><span class="r">credits, owners, permissions, pay shares, story</span><b>${RADIO.weights.passport * 100}%</b></div>
       </div>
-      <p class="muted small">Every station shares its slots fairly between artists so nobody dominates. Only music on Grant Music is played: ID-verified artists, every release signed for on chain. Next: picks that actually listen to the music (sound, craft, originality), community signals from curators with good track records, and every pick logged on chain so anyone can audit it.</p>
+      <p class="muted small">Every station shares its slots fairly between artists so nobody dominates. Only music on Grant Music is played: ID-verified artists, every release signed for on chain. Next: a person listens to every song before it goes on, with help from curators with good track records, and every pick logged on chain so anyone can check it.</p>
       <p class="muted small"><b style="color:var(--text)">Vibrr Radio</b> is Vibrr's own live station.${st.some(x => x.slug === "vibrr-radio") ? " Here it plays the approved songs from it, ordered by real plays from Vibrr's feed." : ""} <a href="https://vibrr.ai/radio" target="_blank" rel="noopener" style="color:var(--accent)">Hear the full station on Vibrr ↗</a></p></div>
     <div class="panel"><h2>For artists</h2>
       <ol class="rules">
         <li><b>Opt in.</b> Submit music you've already minted (later: tick "OK for Grant Radio" when you mint on Vibrr).</li>
-        <li><b>Free to submit, no pay-to-play, ever.</b> Picks come from the open rules, not money.</li>
+        <li><b>Free to submit, no pay-to-play, ever.</b> Nobody can buy a spot.</li>
         <li><b>Free plays are promotion</b>, like community radio, but every play has a Collect button and your Passport travels with the song.</li>
         <li><b>Collected from the radio:</b> proposed <b>85%</b> to your Passport split, <b>15%</b> to Grant Radio to fund the stations (SI, human curators who find gems, running costs).</li>
         <li><b>Early supporters</b> who collect you off the radio get that status on chain forever.</li>
@@ -102,7 +102,7 @@ function radioSubmit() {
   const subs = store.get("radioSubs", []);
   const st = radioStations().filter(s => s.slug === "new-talent" || s.slug.startsWith("genre-"));
   view().innerHTML = `<div class="row-head" style="margin-top:0"><div><div class="eyebrow">Grant Radio</div><h1 style="margin:0">Submit your music</h1></div><a class="btn ghost sm" href="#/radio">Back to Grant Radio</a></div>
-    <p class="muted" style="max-width:760px">Free to submit. No pay-to-play, ever. Picks come from the open rules. Your music must already be minted and live on Grant Music, with your account on the collection or in the Passport's split.</p>
+    <p class="muted" style="max-width:760px">Free to submit. No pay-to-play, ever. The plan is for a person to listen to every song before it goes on. Your music must already be minted and live on Grant Music, with your account on the collection or in the Passport's split.</p>
     ${!m ? `<div class="empty-state"><b>Sign in first</b>So we know which minted music is yours.<div class="actions" style="justify-content:center"><button class="btn" id="rs-sign">Sign in with WebAuth</button></div></div>` : `
     <div class="sim" style="grid-template-columns:1fr 360px">
       <div class="panel"><h2>Your minted music <span class="n">${esc(m)}</span></h2>
