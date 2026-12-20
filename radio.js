@@ -77,7 +77,7 @@ function radioHome() {
         <li><b>Opt in.</b> Submit music you've already minted (later: tick "OK for Grant Radio" when you mint on Vibrr).</li>
         <li><b>Free to submit, no pay-to-play, ever.</b> Nobody can buy a spot.</li>
         <li><b>Free plays are promotion</b>, like community radio, but every play has a Collect button and your Passport travels with the song.</li>
-        <li><b>Collected from the radio:</b> proposed <b>85%</b> to your Passport split, <b>15%</b> to Grant Radio to fund the stations (SI, human curators who find gems, running costs).</li>
+        <li><b>Collected from the radio:</b> everyone in the song's split is paid the same as any other sale. The radio takes no extra cut.</li>
         <li><b>Early supporters</b> who collect you off the radio get that status on chain forever.</li>
         <li><b>Leave any time.</b> Later: a radio pool funded by sponsors and supporters, paid to artists per play, on chain.</li>
       </ol>
