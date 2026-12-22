@@ -1,4 +1,4 @@
-/* Grant Music: v0.19.8 (22 Dec 2026: a warning before a play that counts is built but switched off (FREE_WARN) while he decides; v0.19.7: the player says which free play this is, or that the radio is free; v0.19.6: Grant Radio is LIVE, every station on one clock so everyone hears the same song, no skipping on air; v0.19.5: three free plays per song picked, then collect (radio always free); the Artist Desk with tabs (activity, splits, earnings by month, release status and codes, every song, milestones and share cards, helper roles, Artist Pick end date, your own accounts); the Release Passport; offline saves explained. v0.18.4 20 Dec 2026: no extra radio cut. v0.18.3 20 Dec 2026: radio and limited edition wording. v0.18.2 20 Dec 2026: our half of the fee can be paid to @splendor or @grantmusic. v0.18.1 20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.20.0 (22 Dec 2026: one free listen without an account, 3 signed in, and the sign-in prompt helps people get WebAuth; v0.19.8: a warning before a play that counts is built but switched off (FREE_WARN) while he decides; v0.19.7: the player says which free play this is, or that the radio is free; v0.19.6: Grant Radio is LIVE, every station on one clock so everyone hears the same song, no skipping on air; v0.19.5: three free plays per song picked, then collect (radio always free); the Artist Desk with tabs (activity, splits, earnings by month, release status and codes, every song, milestones and share cards, helper roles, Artist Pick end date, your own accounts); the Release Passport; offline saves explained. v0.18.4 20 Dec 2026: no extra radio cut. v0.18.3 20 Dec 2026: radio and limited edition wording. v0.18.2 20 Dec 2026: our half of the fee can be paid to @splendor or @grantmusic. v0.18.1 20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -388,9 +388,15 @@ const liveNoSkip = () => toast("It's live radio: no skipping. Tap a song in the 
    around inside the song is still that one play. Grant Radio never counts (the station plays, you don't choose; a song you
    pick out of a station's list does count). Songs you own never count, and the account that releases a song (and its helpers)
    hear it as often as they like. The artist can raise the limit or turn it off on the Artist Desk.
+   Signed out you hear any song once (his call 22 Dec: "one play without an account"), so every shared link plays; sign in
+   with WebAuth (free) and every song gets its 3, the play you've had counting as one of them. Signing in is where Grant Music
+   brings new people onto WebAuth.
    Counted on this device for now: in the live version Vibrr keeps the count with the account. */
-const FREE_PLAYS = 3;
+const FREE_PLAYS = 3, ANON_PLAYS = 1;
+const WEBAUTH_GET = "https://webauth.com";   // where someone new gets WebAuth: free, in the browser or as the phone app
 const trustedMe = () => (typeof DESK_LOCAL !== "undefined" && DESK_LOCAL) || (typeof verified === "function" && verified());
+const signedIn = () => !!me() && trustedMe();
+const playLimit = t => signedIn() ? freeLimit(t) : Math.min(ANON_PLAYS, freeLimit(t));    // how many free plays you get right now
 function freeLimit(t) { const v = (profileOf(t.artist) || {}).freePlays; return v === "off" ? Infinity : Math.max(FREE_PLAYS, Math.round(+v) || FREE_PLAYS); }
 const playsOf = id => +(store.get("plays", {})[id] || 0);
 const isRadioCtx = ctx => /^(Grant Radio|Vibrr Radio)/.test(ctx || "");
@@ -400,23 +406,27 @@ function freeExempt(t, ctx = P.ctx, pick = P.pick) {
   if (trustedMe() && ((typeof OWN !== "undefined" && OWN.has(t.id)) || isDeskUser(artistOf(t), me()))) return true;
   return freeLimit(t) === Infinity;
 }
-const canPlay = t => freeExempt(t) || playsOf(t.id) < freeLimit(t);
-const freeLeft = t => freeExempt(t, "", "") ? Infinity : Math.max(0, freeLimit(t) - playsOf(t.id));
+const canPlay = t => freeExempt(t) || playsOf(t.id) < playLimit(t);
+const freeLeft = t => freeExempt(t, "", "") ? Infinity : Math.max(0, playLimit(t) - playsOf(t.id));
+const moreIfSignedIn = t => signedIn() ? 0 : Math.max(0, freeLimit(t) - Math.max(playsOf(t.id), ANON_PLAYS));    // plays still to come if you sign in
 // the sign under the song in the player: which free play this is, or that the radio is free (his ask 22 Dec: people need to know)
 function freeBadge() {
   const t = P.cur(), live = !!P.live, a = P.audio;
   let txt = "", cls = "";
   if (t && live) { txt = "Live · free on Grant Radio"; cls = "live"; }
+  else if (t && !P.free && !signedIn()) { const used = playsOf(t.id), spent = used >= ANON_PLAYS, gone = !a.getAttribute("src") && spent;
+    txt = gone ? `Sign in free to hear it ${plural(freeLimit(t) - used, "more time")}` : P.counted ? `Free listen used · sign in for ${plural(Math.max(0, freeLimit(t) - used), "more play")}` : `Free listen · sign in for ${freeLimit(t)} plays`; cls = gone || P.counted ? "last" : ""; }
   else if (t && !P.free) { const lim = freeLimit(t), used = playsOf(t.id), n = Math.min(lim, used + (P.counted ? 0 : 1));
     txt = !a.getAttribute("src") && used >= lim ? "Free plays used: collect it to keep listening" : n >= lim ? `Last free play (${lim} of ${lim})` : `Free play ${n} of ${lim}`; cls = n >= lim ? "last" : ""; }
   ["#p-free", "#np-free"].forEach(s => { const b = $(s); if (!b) return; b.hidden = !txt; b.textContent = txt; b.className = "free-badge " + cls;
-    b.title = "Every song gets " + (t ? freeLimit(t) : FREE_PLAYS) + " full plays free, then you collect it. A play counts after 30 seconds. Grant Radio is always free."; });
+    b.title = signedIn() || !t ? "Every song gets " + (t ? freeLimit(t) : FREE_PLAYS) + " full plays free, then you collect it. A play counts after 30 seconds. Grant Radio is always free."
+      : `Without an account you hear any song once. Sign in free with WebAuth and every song gets ${freeLimit(t)} plays. Grant Radio is always free.`; });
 }
 // a little warning before a play that counts (his ask 22 Dec): when you'd leave the free radio for it, or it's your last free play
 const FREE_WARN = false;           // the pop-up warning is switched off while he decides how sign-in and free plays fit together (22 Dec)
 function freeWarn(t, ctx, pick, go) {
   if (!FREE_WARN || !t || store.get("noFreeWarn", false) || freeExempt(t, ctx, pick ? t.id : "") || !canPlayAs(t, ctx, pick)) return false;
-  const lim = freeLimit(t), left = lim - playsOf(t.id), onRadio = !!P.live && !P.audio.paused, last = left <= 1;
+  const lim = playLimit(t), left = lim - playsOf(t.id), onRadio = !!P.live && !P.audio.paused, last = left <= 1;
   if (!onRadio && !last) return false;
   const ci = typeof collectInfo === "function" ? collectInfo(t) : { ok: false };
   const m = modal(`<div class="m-head"><div><h3>${last ? `Your last free play of “${esc(t.title)}”` : `Leave the radio for “${esc(t.title)}”?`}</h3><div class="muted small">${esc(t.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
@@ -428,17 +438,19 @@ function freeWarn(t, ctx, pick, go) {
   m.addEventListener("click", e => { if (e.target.closest("[data-mclose]")) never(); });
   return true;
 }
-const canPlayAs = (t, ctx, pick) => freeExempt(t, ctx, pick ? t.id : "") || playsOf(t.id) < freeLimit(t);
+const canPlayAs = (t, ctx, pick) => freeExempt(t, ctx, pick ? t.id : "") || playsOf(t.id) < playLimit(t);
 function freeHelp() {
   const t = P.cur(); if (!t) return;
   if (P.live) { toast("Grant Radio is always free: songs the station plays never use your free plays."); return; }
   if (!P.free && !canPlay(t)) { freeGate(t); return; }
+  if (!P.free && !signedIn()) { toast(`Without an account you hear any song once. Sign in free with WebAuth and every song gets ${freeLimit(t)} plays.`, { label: "Sign in", fn: () => accountMenu() }); return; }
   toast(`Every song gets ${freeLimit(t)} full plays free, then you collect it to keep it. A play counts after 30 seconds. Grant Radio is always free.`);
 }
 function countPlay(t) {
   P.counted = true; if (freeExempt(t)) return;
   const all = store.get("plays", {}); all[t.id] = (+all[t.id] || 0) + 1; store.set("plays", all); freeBadge();
-  if (all[t.id] >= freeLimit(t)) toast(`That was your last free play of “${t.title}”. Collect it to keep it.`, { label: "Collect", fn: () => freeGate(t, true) });
+  if (!signedIn() && all[t.id] >= ANON_PLAYS && moreIfSignedIn(t)) toast(`Liked “${t.title}”? Sign in free with WebAuth to hear it ${plural(moreIfSignedIn(t), "more time")}.`, { label: "Sign in", fn: () => freeGate(t, true) });
+  else if (all[t.id] >= playLimit(t)) toast(`That was your last free play of “${t.title}”. Collect it to keep it.`, { label: "Collect", fn: () => freeGate(t, true) });
   if (location.hash === "#/passport/" + t.id && typeof renderOwnActions === "function") renderOwnActions(t);
 }
 function freeTick(a) {           // real listening time this play: seeking doesn't add to it
@@ -455,6 +467,7 @@ function stepTo(dir) {           // next or previous song; songs whose free play
   if (skipped > 0) toast(`Skipped ${plural(skipped, "song")} you've had your free plays of`);
 }
 async function freeGate(t, last = false) {
+  if (!signedIn() && moreIfSignedIn(t)) return signInGate(t, last);
   const lim = freeLimit(t), r = relByKey.get(t.key);
   const st = typeof radioStations === "function" ? radioStations().find(s => s.slug !== "vibrr-radio" && s.tracks.includes(t)) : null;
   const nextJ = P.queue.findIndex((x, j) => j > P.i && canPlay(x));
@@ -470,6 +483,28 @@ async function freeGate(t, last = false) {
   if ($("#fg-next", m)) $("#fg-next", m).onclick = () => { closeModal(); P.i = nextJ; loadTrack(); };
   const al = r && r.tracks.length > 1 && typeof albumOfferFor === "function" ? await albumOfferFor(r) : null;
   if (al && $("#fg-album", m)) $("#fg-album", m).innerHTML = `<button class="btn ghost" data-album="${esc(r.collection)}">Collect the ${al.kind} · ${esc(al.label)}</button>`;
+}
+// signed out, after the one free listen: sign in with WebAuth (free) and the same song carries on
+function signInGate(t, last) {
+  const more = moreIfSignedIn(t), lim = freeLimit(t);
+  const st = typeof radioStations === "function" ? radioStations().find(s => s.slug !== "vibrr-radio" && s.tracks.includes(t)) : null;
+  const m = modal(`<div class="m-head"><div><h3>${last ? `Liked “${esc(t.title)}”?` : `Sign in to hear “${esc(t.title)}” again`}</h3><div class="muted small">${esc(t.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
+    <div class="m-body"><div class="psong"><img src="${esc(art(t))}" alt=""><div class="m"><b>${esc(t.title)}</b><span class="muted small">${esc(t.release)}</span></div></div>
+      <p style="margin:0">Without an account you hear any song once. Sign in free with WebAuth and every song gets ${lim} plays, so you can hear this one ${plural(more, "more time")}. Collecting is one tap too, and the money goes straight to everyone who made the song.</p>
+      <button class="btn big" id="sg-wa" style="justify-content:center">Sign in with WebAuth</button><div class="err" id="sg-err"></div>
+      <p class="muted small" style="margin:0">New to WebAuth? It's a free wallet you use in your browser or on your phone, and it takes a minute to set up: <a href="${WEBAUTH_GET}" target="_blank" rel="noopener">get WebAuth free ↗</a>. Your account is yours: Grant Music never holds your keys or your money. <a href="#/webauth" data-mclose>Why WebAuth?</a></p>
+      <p class="muted small" style="margin:0">Grant Radio is always free, with no account: songs the station plays never use a play.</p>
+      <div class="actions" style="margin:0">${st ? `<a class="btn ghost sm" href="#/radio/${enc(st.slug)}" data-mclose>◉ Hear it free on ${esc(st.name)}</a>` : `<a class="btn ghost sm" href="#/radio" data-mclose>◉ Go to Grant Radio</a>`}</div></div>
+    <div class="m-foot"><button class="btn ghost" data-mclose>Not now</button></div>`);
+  $("#sg-wa", m).onclick = async () => {
+    const b = $("#sg-wa", m); b.disabled = true; b.textContent = "Opening WebAuth…";
+    try {
+      const s = await waConnect(false); if (!s) throw new Error("Sign-in was cancelled.");
+      MODAL_DIRTY = true; closeModal(); freeBadge();
+      if (P.cur()?.id === t.id && !P.live) { loadTrack(); toast(`Signed in as ${me()} ✓ Back to “${t.title}”: ${plural(freeLeft(t), "free play")} left.`); }
+      else toast(`Signed in as ${me()} ✓ Every song now gets ${lim} free plays.`);
+    } catch (e) { b.disabled = false; b.textContent = "Sign in with WebAuth"; $("#sg-err", m).textContent = String(e?.message || e).slice(0, 200); }
+  };
 }
 function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function loadTrack() {
@@ -493,8 +528,9 @@ function showTrack(t) {
   $("#p-art").src = art(t); $("#p-pass").href = "#/passport/" + enc(t.id);
   $("#p-like").dataset.like = t.id; $("#p-save").dataset.save = t.id;
   freeBadge();
-  if (!P.free && !P.live && canPlay(t) && !store.get("freeSeen", false)) { store.set("freeSeen", true);     // the first counted play on this device: say how it works, once
-    toast(`Free play ${playsOf(t.id) + 1} of ${freeLimit(t)}: every song gets ${freeLimit(t)} full plays free, then you collect it. Grant Radio is always free.`, { label: "Got it", fn: () => {} }); }
+  if (!P.free && !P.live && canPlay(t) && !store.get(signedIn() ? "freeSeen" : "anonSeen", false)) { store.set(signedIn() ? "freeSeen" : "anonSeen", true);     // the first counted play: say how it works, once
+    if (signedIn()) toast(`Free play ${playsOf(t.id) + 1} of ${freeLimit(t)}: every song gets ${freeLimit(t)} full plays free, then you collect it. Grant Radio is always free.`, { label: "Got it", fn: () => {} });
+    else toast(`Your free listen: without an account you hear any song once. Sign in free with WebAuth for ${freeLimit(t)} plays of every song. Grant Radio is always free.`, { label: "Sign in", fn: () => accountMenu() }); }
   markPlaying(); refreshHearts(); npRender();
 }
 function markPlaying() { const id = P.cur()?.id || ""; $$(".trk").forEach(el => el.classList.toggle("playing", el.dataset.id === id)); }
@@ -522,6 +558,7 @@ function initPlayer() {
       if (!canPlay(t)) { loadTrack(); return; }
       a.currentTime = 0; P.heard = 0; P.lastT = 0; P.counted = false; P.free = freeExempt(t);
     } else stepTo(-1); };
+  document.addEventListener("click", e => { if (e.target.closest("[data-signin]")) { e.preventDefault(); accountMenu(); } });
   $("#p-free").onclick = freeHelp; if ($("#np-free")) $("#np-free").onclick = freeHelp;
   $("#p-seek").oninput = e => { if (a.duration) a.currentTime = a.duration * e.target.value / 1000; };
   $("#p-vol").oninput = e => a.volume = e.target.value / 100;
@@ -716,7 +753,8 @@ function accountMenu() {
   const cur = me(), v = typeof verified === "function" && verified();
   const m = modal(`<div class="m-head"><div><h3>${cur ? esc(cur) : "Sign in"}</h3><div class="muted small">${v ? "Signed in with WebAuth ✓" : cur ? "Viewing as this account (not verified)" : "Your Library, Corner, collection and share links follow your XPR account."}</div></div><button class="x" data-mclose>&times;</button></div>
     <div class="m-body">
-      ${v ? "" : `<button class="btn big" id="wa-in" style="justify-content:center">Sign in with WebAuth</button><div class="err" id="wa-err"></div>`}
+      ${v ? "" : `<button class="btn big" id="wa-in" style="justify-content:center">Sign in with WebAuth</button><div class="err" id="wa-err"></div>
+      <p class="muted small" style="margin:0">Signed in, every song gets ${FREE_PLAYS} free plays (without an account it's 1) and collecting is one tap. New to WebAuth? It's a free wallet for your browser or phone: <a href="${WEBAUTH_GET}" target="_blank" rel="noopener">get WebAuth free ↗</a>. Grant Music never holds your keys or your money. <a href="#/webauth" data-mclose>Why WebAuth?</a></p>`}
       <details${cur && !v ? " open" : ""}><summary class="muted small" style="cursor:pointer">Or just look around as an account (no signing)</summary>
         <div style="display:flex;gap:8px;margin-top:10px"><input id="me-in" placeholder="e.g. splendor" value="${esc(cur)}" maxlength="12" autocomplete="off" spellcheck="false"><button class="btn ghost" id="me-save">View</button></div>
         <div class="err" id="me-err"></div></details>
@@ -732,10 +770,10 @@ function accountMenu() {
   $("#me-save", m).onclick = save; inp.onkeydown = e => { if (e.key === "Enter") save(); };
   if ($("#wa-in", m)) $("#wa-in", m).onclick = async () => {
     const b = $("#wa-in", m); b.disabled = true; b.textContent = "Opening WebAuth…";
-    try { const s = await waConnect(false); if (!s) throw new Error("Sign-in was cancelled."); MODAL_DIRTY = true; closeModal(); toast(`Signed in as ${me()} ✓`); }
+    try { const s = await waConnect(false); if (!s) throw new Error("Sign-in was cancelled."); MODAL_DIRTY = true; closeModal(); freeBadge(); toast(`Signed in as ${me()} ✓`); }
     catch (e) { b.disabled = false; b.textContent = "Sign in with WebAuth"; $("#wa-err", m).textContent = String(e?.message || e).slice(0, 200); }
   };
-  if (cur) $("#me-out", m).onclick = async () => { if (typeof waLogout === "function") await waLogout(); store.set("me", ""); OWN.clear(); renderMe(); MODAL_DIRTY = true; closeModal(); };
+  if (cur) $("#me-out", m).onclick = async () => { if (typeof waLogout === "function") await waLogout(); store.set("me", ""); OWN.clear(); renderMe(); freeBadge(); MODAL_DIRTY = true; closeModal(); };
 }
 
 /* ---------- Discover ---------- */
@@ -770,7 +808,7 @@ function home() {
     <div class="grid">${rising.map(artistCard).join("")}</div>
     ${typeof radioStations === "function" ? `<div class="row-head"><h2>Grant Radio</h2><a class="muted" href="#/radio">Free listening →</a></div><div class="grid">${radioStations().slice(0, 4).map(stationCard).join("")}</div>` : ""}
     <a class="econ-banner" href="#/playlists"><div><div class="eyebrow">For curators</div><h2>Good taste pays</h2><div class="muted">Build playlists, answer the weekly brief, and earn when listeners collect the songs you found.</div></div><span class="btn">Become a curator</span></a>
-    <div class="foot">Grant Music · concept and product design by Lachlan Grant Splendor · live data from the XPR Network · <a href="#/trust" style="color:var(--accent)">Trust &amp; safety</a></div>`;
+    <div class="foot">Grant Music · concept and product design by Lachlan Grant Splendor · live data from the XPR Network · <a href="#/trust" style="color:var(--accent)">Trust &amp; safety</a> · <a href="#/webauth" style="color:var(--accent)">Why WebAuth?</a></div>`;
   $("#home-how").onclick = () => $("#how").scrollIntoView({ behavior: "smooth", block: "center" });
   $$("#genres [data-g]").forEach(b => b.onclick = () => {
     $$("#genres .chip").forEach(c => c.classList.toggle("on", c === b));
@@ -2129,6 +2167,33 @@ function playlistsPage(focus) {
   if (focus === "economy" || focus === "brief") setTimeout(() => $("#" + focus)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
 }
 
+
+/* ---------- Why WebAuth? The plain answer for listeners (his ask 22 Dec: "why they need this fancy crypto wallet").
+   This is also the Metallicus story: people come for a song and leave with a WebAuth account. Facts only:
+   free to set up (Metal X guide), browser or phone app, approve with face or fingerprint (XPR Network), no network fees for
+   users (XPR Network blog), payments split on the spot by vibrrsplit, Grant Music never holds keys or money. ---------- */
+VIEWS.webauth = () => {
+  const m = me(), v = signedIn();
+  const pt = (n, title, body) => `<div class="check-row"><span class="i">${n}</span><span><b>${title}</b><span class="muted small">${body}</span></span></div>`;
+  view().innerHTML = `
+  <section class="manifesto" style="padding:36px"><div class="eyebrow">Why WebAuth?</div><h1 style="font-size:42px">You don't need it to listen.</h1>
+    <p>Grant Radio is free with no account, and you can hear any song once. WebAuth is for when a song gets you: it's how you keep it, and how your money reaches the people who made it.</p>
+    <div class="actions">${v ? `<span class="pill ok">✓ You're signed in as ${esc(m)}</span>` : `<a class="btn big" href="${WEBAUTH_GET}" target="_blank" rel="noopener">Get WebAuth free ↗</a><button class="btn ghost" data-signin>I have it: sign in</button>`}<a class="btn ghost" href="#/radio">◉ Go to Grant Radio</a></div></section>
+  <div class="trust-grid">
+    <div class="panel"><h2>What it gives you</h2>
+      ${pt("1", "The song is really yours", "When you collect a song it goes into your own account, under your name, not into Grant Music. Anyone can see it on the public record, and you can play it whenever you like, offline too.")}
+      ${pt("2", "Your money goes straight to the people who made it", "No label or app holds it in between. The moment you pay, it's split between everyone who made the song, and you get a public receipt.")}
+      ${pt("3", "No password, no card details with us", "You sign in by approving in WebAuth, with your face or fingerprint on your phone. Grant Music never sees a password and never holds your keys or your money.")}
+      ${pt("4", "Your name goes with you", "Your @name is you on Grant Music: your Library, your playlists, your Corner. Share a song and your link credits you.")}
+      ${pt("5", "Free, with no network fees", "Setting up WebAuth costs nothing, and XPR Network charges no fees to sign in or collect. You only pay the song's price.")}</div>
+    <div class="panel"><h2>Start in a minute</h2>
+      ${pt("1", "Get WebAuth", `It's free: use it in your browser or get the phone app. <a href="${WEBAUTH_GET}" target="_blank" rel="noopener">webauth.com ↗</a>`)}
+      ${pt("2", "Pick your @name", "That's your account, on Grant Music and everywhere else on XPR Network.")}
+      ${pt("3", "Come back and tap Sign in", `Every song then gets ${FREE_PLAYS} free plays, and collecting is one tap.`)}
+      <h2 style="margin-top:22px">Is this crypto?</h2>
+      <p class="muted small" style="margin:0">Under the hood, yes: Grant Music runs on XPR Network. You don't need to know anything about crypto to use it. Prices show in dollars, and to collect a song you add money to your WebAuth wallet first (WebAuth shows you how). <a href="#/trust">How to check we're legit</a></p></div>
+  </div>`;
+};
 
 /* ---------- Trust & safety: how anyone can check Grant Music is legit ---------- */
 VIEWS.trust = async () => {

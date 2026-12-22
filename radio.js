@@ -27,7 +27,7 @@ function spread(list, perArtist = RADIO.perArtist, max = 25) {
    Every station has a running order and a clock, so whoever tunes in hears the same song at the same moment, from wherever
    it's up to. No server: every browser works the same schedule out from the time. Each time a station has played all its
    songs (a "cycle") the order is shuffled afresh, the same shuffle for everyone. On air there's no skipping and no choosing:
-   a song picked from the station's list plays on demand, and counts as one of the 3 free plays. */
+   a song picked from the station's list plays on demand, and counts as a free play (1 without an account, 3 signed in). */
 const LIVE_EPOCH = Date.UTC(2026, 11, 1);
 // each song's length in whole seconds, measured 22 Dec 2026 from the file it streams (Vibrr's feed gives the same, rounded down).
 // Songs added later use Vibrr's duration_seconds, then a measurement on this device.
@@ -140,7 +140,7 @@ function stationPage(slug) {
       <div class="muted small">${plural(s.tracks.length, "song")} · ${plural(new Set(s.tracks.map(t => t.artist)).size, "artist")} · live and free: everyone hears the same song</div>
       <div class="actions"><button class="btn big" data-station="${esc(s.slug)}">&#9654; Tune in</button><button class="btn ghost" id="st-share">Share</button>${s.slug === "vibrr-radio" ? `<a class="btn ghost" href="https://vibrr.ai/radio" target="_blank" rel="noopener">Open Vibrr Radio ↗</a>` : ""}</div></div></section>
     <div class="panel on-air" id="on-air"></div>
-    <div class="row-head"><h2>Every song on ${esc(s.name)}</h2><span class="muted small">Tap one to hear it now, on demand (it counts as one of your 3 free plays)</span></div>
+    <div class="row-head"><h2>Every song on ${esc(s.name)}</h2><span class="muted small">Tap one to hear it now, on demand (it counts as a free play)</span></div>
     ${listHead(s.head || "Why it's here")}<div class="tracks" data-list="station" data-ctx="${esc(s.name)} · picked">${s.tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, meta: s.meta || (x => siPick(x).why.join(" · ") || "open-rules pick") })).join("")}</div>`;
   if (s.tracks[0]) setAmbient(s.tracks[0].img);
   const box = $("#on-air"), hm = ms => new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

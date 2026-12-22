@@ -157,8 +157,10 @@ function updateCollectBtn(t) {
   b.textContent = ci.owned ? `✓ Yours${mintTag(t.id)}` : `Collect · ${ci.label}`;
 }
 function freeNote(t) {            // how many of the free plays are left, under the Collect button
-  if (typeof freeLeft !== "function") return ""; const left = freeLeft(t), lim = freeLimit(t);
-  return left === Infinity ? "" : `<span class="muted small free-left">${left ? `${left} of ${lim} free plays left` : "Your free plays are used: collect it to keep listening"}</span>`;
+  if (typeof freeLeft !== "function") return ""; const left = freeLeft(t), lim = playLimit(t), more = moreIfSignedIn(t);
+  if (left === Infinity) return "";
+  if (!signedIn()) return `<span class="muted small free-left">${left ? "1 free listen without an account" : "Free listen used"}${more ? ` · <a href="#" data-signin>sign in free for ${plural(more, "more play")}</a>` : ""}</span>`;
+  return `<span class="muted small free-left">${left ? `${left} of ${lim} free plays left` : "Your free plays are used: collect it to keep listening"}</span>`;
 }
 function renderOwnActions(t) {
   const el = $("#own-actions"); if (!el) return;
