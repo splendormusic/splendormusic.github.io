@@ -43,6 +43,8 @@ From the desert to the water, Splendor is about reclaiming the soul from false r
     hiddenCollections: ["lachlangrant", "grantrecords", "psychicmusic"],
     // replaced by a cleaner mint: the first try at The Wanderer (locked, its only copy burned). 134456 is the real one
     hiddenTemplates: ["134455"],
+    // his own other accounts (kurtcobain and jimihendrix = his test accounts): their buys are real payments but never count as fans, milestones or share cards
+    ownAccounts: ["kurtcobain", "jimihendrix"],
     // released everywhere but not minted on Vibrr yet: fans can ask for them (dates + covers from Apple Music)
     notYet: [
       { title: "Cordial", type: "Album", released: "2015-07-31", img: "img/cover-cordial.jpg" },

@@ -1,4 +1,4 @@
-/* Grant Music: v0.18.4 (20 Dec 2026: no extra radio cut. v0.18.3 20 Dec 2026: radio and limited edition wording. v0.18.2 20 Dec 2026: our half of the fee can be paid to @splendor or @grantmusic. v0.18.1 20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.19.5 (22 Dec 2026: three free plays per song picked, then collect (radio always free); the Artist Desk with tabs (activity, splits, earnings by month, release status and codes, every song, milestones and share cards, helper roles, Artist Pick end date, your own accounts); the Release Passport; offline saves explained. v0.18.4 20 Dec 2026: no extra radio cut. v0.18.3 20 Dec 2026: radio and limited edition wording. v0.18.2 20 Dec 2026: our half of the fee can be paid to @splendor or @grantmusic. v0.18.1 20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -366,23 +366,85 @@ const recentTracks = () => store.get("recent", []).map(id => byId.get(String(id)
 const P = { queue: [], i: -1, audio: null, g: 0, m: false, tok: 0, blob: "", ctx: "", cur() { return this.queue[this.i]; } };
 // stream Vibrr's listening copy when the song has one (starts faster, far less data); the master WAV is the fallback
 const srcOf = (t, g = 0, master = false) => ipfs((!master && t.listen) || t.audio, g);
-function playQueue(tracks, start = 0, ctx = "") { tracks = tracks.filter(Boolean); if (!tracks.length) return; P.queue = tracks.slice(); P.ctx = ctx; P.i = Math.max(0, Math.min(start, tracks.length - 1)); loadTrack(); }
+function playQueue(tracks, start = 0, ctx = "", pick = false) { tracks = tracks.filter(Boolean); if (!tracks.length) return; P.queue = tracks.slice(); P.ctx = ctx; P.i = Math.max(0, Math.min(start, tracks.length - 1)); P.pick = pick ? P.queue[P.i].id : ""; loadTrack(); }
+
+/* ---------- Three free plays (grant draft 5, item 6; his call 22 Dec 2026) ----------
+   Every song you pick (artist page, album, playlist, Passport, search) gets 3 full free plays, then you collect it.
+   Whole songs, never short clips. A play counts once you've heard 30 seconds of it (most of it, if it's shorter); skipping
+   around inside the song is still that one play. Grant Radio never counts (the station plays, you don't choose; a song you
+   pick out of a station's list does count). Songs you own never count, and the account that releases a song (and its helpers)
+   hear it as often as they like. The artist can raise the limit or turn it off on the Artist Desk.
+   Counted on this device for now: in the live version Vibrr keeps the count with the account. */
+const FREE_PLAYS = 3;
+const trustedMe = () => (typeof DESK_LOCAL !== "undefined" && DESK_LOCAL) || (typeof verified === "function" && verified());
+function freeLimit(t) { const v = (profileOf(t.artist) || {}).freePlays; return v === "off" ? Infinity : Math.max(FREE_PLAYS, Math.round(+v) || FREE_PLAYS); }
+const playsOf = id => +(store.get("plays", {})[id] || 0);
+const isRadioCtx = ctx => /^(Grant Radio|Vibrr Radio)/.test(ctx || "");
+function freeExempt(t, ctx = P.ctx, pick = P.pick) {
+  if (!t || t.pending || ctx === "Your release") return true;
+  if (isRadioCtx(ctx) && pick !== t.id) return true;
+  if (trustedMe() && ((typeof OWN !== "undefined" && OWN.has(t.id)) || isDeskUser(artistOf(t), me()))) return true;
+  return freeLimit(t) === Infinity;
+}
+const canPlay = t => freeExempt(t) || playsOf(t.id) < freeLimit(t);
+const freeLeft = t => freeExempt(t, "", "") ? Infinity : Math.max(0, freeLimit(t) - playsOf(t.id));
+function countPlay(t) {
+  P.counted = true; if (freeExempt(t)) return;
+  const all = store.get("plays", {}); all[t.id] = (+all[t.id] || 0) + 1; store.set("plays", all);
+  if (all[t.id] >= freeLimit(t)) toast(`That was your last free play of “${t.title}”. Collect it to keep it.`, { label: "Collect", fn: () => freeGate(t, true) });
+  if (location.hash === "#/passport/" + t.id && typeof renderOwnActions === "function") renderOwnActions(t);
+}
+function freeTick(a) {           // real listening time this play: seeking doesn't add to it
+  if (P.counted || P.free) return;
+  const ct = a.currentTime, dt = ct - (P.lastT || 0); P.lastT = ct;
+  if (dt > 0 && dt < 2) P.heard = (P.heard || 0) + dt;
+  if (P.heard >= Math.min(30, (a.duration || 300) * 0.9)) { const t = P.cur(); if (t) countPlay(t); }
+}
+function stepTo(dir) {           // next or previous song; songs whose free plays are used are skipped over
+  let j = P.i + dir; const first = P.queue[j];
+  while (j >= 0 && j < P.queue.length && !canPlay(P.queue[j])) j += dir;
+  if (j < 0 || j >= P.queue.length) { if (first) freeGate(first); return; }
+  const skipped = Math.abs(j - P.i) - 1; P.i = j; if (isRadioCtx(P.ctx) && dir < 0) P.pick = P.cur().id; loadTrack();
+  if (skipped > 0) toast(`Skipped ${plural(skipped, "song")} you've had your free plays of`);
+}
+async function freeGate(t, last = false) {
+  const lim = freeLimit(t), r = relByKey.get(t.key);
+  const st = typeof radioStations === "function" ? radioStations().find(s => s.slug !== "vibrr-radio" && s.tracks.includes(t)) : null;
+  const nextJ = P.queue.findIndex((x, j) => j > P.i && canPlay(x));
+  if (typeof loadPrices === "function") await loadPrices().catch(() => {});
+  const ci = typeof collectInfo === "function" ? collectInfo(t) : { ok: false };
+  const m = modal(`<div class="m-head"><div><h3>${last ? "That was your last free play" : `You've had your ${lim} free plays`}</h3><div class="muted small">${esc(t.title)} · ${esc(t.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
+    <div class="m-body"><div class="psong"><img src="${esc(art(t))}" alt=""><div class="m"><b>${esc(t.title)}</b><span class="muted small">${esc(t.release)}</span></div></div>
+      <p style="margin:0">Every song on Grant Music gets ${lim} full plays free. Collect “${esc(t.title)}” to keep it: it plays whenever you like, offline too, and the money goes straight to everyone who made the song.</p>
+      <div class="actions" style="margin:0">${ci.ok ? `<button class="btn" data-collect="${esc(t.id)}">Collect · ${esc(ci.label)}</button>` : `<a class="btn" href="${vibrrUrl(t)}" target="_blank" rel="noopener">Collect on Vibrr ↗</a>`}<span id="fg-album"></span></div>
+      <p class="muted small" style="margin:0">Grant Radio is always free: songs the station plays for you never use your free plays.</p>
+      <div class="actions" style="margin:0">${st ? `<a class="btn ghost sm" href="#/radio/${enc(st.slug)}" data-mclose>◉ Hear it free on ${esc(st.name)}</a>` : `<a class="btn ghost sm" href="#/radio" data-mclose>◉ Go to Grant Radio</a>`}${nextJ > -1 && !last ? `<button class="btn ghost sm" id="fg-next">Play the next song</button>` : ""}</div></div>
+    <div class="m-foot"><button class="btn ghost" data-mclose>Not now</button></div>`);
+  if ($("#fg-next", m)) $("#fg-next", m).onclick = () => { closeModal(); P.i = nextJ; loadTrack(); };
+  const al = r && r.tracks.length > 1 && typeof albumOfferFor === "function" ? await albumOfferFor(r) : null;
+  if (al && $("#fg-album", m)) $("#fg-album", m).innerHTML = `<button class="btn ghost" data-album="${esc(r.collection)}">Collect the ${al.kind} · ${esc(al.label)}</button>`;
+}
 function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function loadTrack() {
   const t = P.cur(); if (!t) return;
   P.g = 0; P.m = false; const tok = ++P.tok;
   if (P.blob) { URL.revokeObjectURL(P.blob); P.blob = ""; }
+  P.heard = 0; P.lastT = 0; P.counted = false; P.free = freeExempt(t);
+  if (!canPlay(t)) { P.audio.pause(); P.audio.removeAttribute("src"); P.audio.load(); showTrack(t); freeGate(t); return; }
   const start = u => { if (tok !== P.tok) return; P.audio.src = u; P.audio.play().catch(() => {}); };
   // a song you saved offline plays from this device (served by the app itself); everything else streams from IPFS
   if (OFF.has(t.id) && navigator.serviceWorker?.controller) start(new URL(`offline/audio/${t.id}`, location.href).href);
   else if (OFF.has(t.id) && typeof offlineUrl === "function") offlineUrl(t.id).then(u => { if (u && tok === P.tok) { P.blob = u; start(u); } else start(srcOf(t, 0)); });
   else start(srcOf(t, 0));
+  showTrack(t);
+  const rec = store.get("recent", []).map(String).filter(x => x !== t.id); rec.unshift(t.id); store.set("recent", rec.slice(0, 50));
+}
+function showTrack(t) {
   $("#p-title").textContent = t.title; $("#p-title").href = "#/passport/" + enc(t.id);
   $("#p-artist").textContent = `${t.artist} · ${P.ctx || t.release}`;
   if (typeof updateCollectBtn === "function") updateCollectBtn(t);
   $("#p-art").src = art(t); $("#p-pass").href = "#/passport/" + enc(t.id);
   $("#p-like").dataset.like = t.id; $("#p-save").dataset.save = t.id;
-  const rec = store.get("recent", []).map(String).filter(x => x !== t.id); rec.unshift(t.id); store.set("recent", rec.slice(0, 50));
   markPlaying(); refreshHearts(); npRender();
 }
 function markPlaying() { const id = P.cur()?.id || ""; $$(".trk").forEach(el => el.classList.toggle("playing", el.dataset.id === id)); }
@@ -399,11 +461,16 @@ function initPlayer() {
     if (next && next !== a.src) { P.g++; a.src = next; a.play().catch(() => {}); }
     else if (!P.m && t.listen) { P.m = true; P.g = 0; a.src = srcOf(t, 0, true); a.play().catch(() => {}); }
   });
-  a.addEventListener("timeupdate", () => { $("#p-cur").textContent = fmt(a.currentTime); $("#p-dur").textContent = fmt(a.duration); if (a.duration) $("#p-seek").value = 1000 * a.currentTime / a.duration; });
-  a.addEventListener("ended", () => { if (P.i < P.queue.length - 1) { P.i++; loadTrack(); } });
-  $("#p-play").onclick = () => { if (!P.cur()) { if (RELEASES[0]) playQueue(RELEASES[0].tracks); return; } if (a.paused) a.play().catch(() => {}); else a.pause(); };
-  $("#p-next").onclick = () => { if (P.i < P.queue.length - 1) { P.i++; loadTrack(); } };
-  $("#p-prev").onclick = () => { if (a.currentTime > 4 || P.i <= 0) a.currentTime = 0; else { P.i--; loadTrack(); } };
+  a.addEventListener("timeupdate", () => { freeTick(a); $("#p-cur").textContent = fmt(a.currentTime); $("#p-dur").textContent = fmt(a.duration); if (a.duration) $("#p-seek").value = 1000 * a.currentTime / a.duration; });
+  a.addEventListener("ended", () => { if (P.i < P.queue.length - 1) stepTo(1); });
+  $("#p-play").onclick = () => { if (!P.cur()) { if (RELEASES[0]) playQueue(RELEASES[0].tracks); return; } if (!a.getAttribute("src")) { loadTrack(); return; } if (a.paused) a.play().catch(() => {}); else a.pause(); };
+  $("#p-next").onclick = () => { if (P.i < P.queue.length - 1) stepTo(1); };
+  $("#p-prev").onclick = () => {
+    if (a.currentTime > 4 || P.i <= 0) {          // from the top again = a new play (and on the radio, a song you chose)
+      const t = P.cur(); if (!t) return; if (isRadioCtx(P.ctx)) P.pick = t.id;
+      if (!canPlay(t)) { loadTrack(); return; }
+      a.currentTime = 0; P.heard = 0; P.lastT = 0; P.counted = false; P.free = freeExempt(t);
+    } else stepTo(-1); };
   $("#p-seek").oninput = e => { if (a.duration) a.currentTime = a.duration * e.target.value / 1000; };
   $("#p-vol").oninput = e => a.volume = e.target.value / 100;
   a.addEventListener("play", npRender); a.addEventListener("pause", npRender); a.addEventListener("timeupdate", npTime);
@@ -466,7 +533,7 @@ function initNP() {
   sk.oninput = () => { NP.seeking = true; const a = P.audio; if (a.duration) a.currentTime = a.duration * sk.value / 1000; };
   sk.onchange = () => NP.seeking = false;
   $("#np").addEventListener("click", e => {
-    const q = e.target.closest("[data-npq]"); if (q) { P.i = +q.dataset.npq; loadTrack(); return; }
+    const q = e.target.closest("[data-npq]"); if (q) { P.i = +q.dataset.npq; if (isRadioCtx(P.ctx)) P.pick = P.cur()?.id || ""; loadTrack(); return; }
     const l = e.target.closest("a[href^='#/']"); if (!l) return;
     // a link inside Now Playing: swap the Now Playing history entry for the page, so Back stays clean
     e.preventDefault(); const href = l.getAttribute("href");
@@ -602,7 +669,7 @@ function accountMenu() {
         <div style="display:flex;gap:8px;margin-top:10px"><input id="me-in" placeholder="e.g. splendor" value="${esc(cur)}" maxlength="12" autocomplete="off" spellcheck="false"><button class="btn ghost" id="me-save">View</button></div>
         <div class="err" id="me-err"></div></details>
     </div>
-    ${cur ? `<div class="m-body" style="padding-top:0"><a class="btn ghost" style="justify-content:center;width:100%" href="#/submit" data-mclose>Submit your music</a>${cur === (typeof CURATOR !== "undefined" ? CURATOR : "splendor") ? `<a class="btn ghost" style="justify-content:center;width:100%;margin-top:8px" href="#/review" data-mclose>Watch list</a>` : ""}</div>` : ""}
+    ${cur ? `<div class="m-body" style="padding-top:0">${artistsOf(cur).map(a => `<a class="btn" style="justify-content:center;width:100%;margin-bottom:8px" href="#/desk/${enc(a.name)}" data-mclose>Artist Desk · ${esc(a.name)}</a>`).join("")}<a class="btn ghost" style="justify-content:center;width:100%" href="#/submit" data-mclose>Submit your music</a>${cur === (typeof CURATOR !== "undefined" ? CURATOR : "splendor") ? `<a class="btn ghost" style="justify-content:center;width:100%;margin-top:8px" href="#/review" data-mclose>Watch list</a>` : ""}</div>` : ""}
     <div class="m-foot">${cur ? `<a class="btn ghost" href="#/u/${enc(cur)}" data-mclose>Open My Corner</a><button class="btn ghost" id="me-out">Sign out</button>` : ""}<button class="btn ghost" data-mclose>Close</button></div>`);
   const inp = $("#me-in", m);
   const save = () => {
@@ -750,7 +817,24 @@ function rightsOf(t) {
 }
 const isExplicit = t => yes(t.d.explicit);
 const artistOf = t => ARTISTS.find(a => a.name === t.artist);
-const isArtistOwner = a => { const m = me(); return !!(m && a && a.accounts.has(m)); };
+/* Artist Desk (desk.js): the account that releases the music has creative control; it can add helpers (a manager, say).
+   Prototype: helpers are saved on this device; in the live version they're signed and kept on chain. Nothing on the Desk touches anyone's pay. */
+function deskOf(a) { const d = store.get("desk:" + a.name, null) || {}; return { helpers: Array.isArray(d.helpers) ? d.helpers : [], log: Array.isArray(d.log) ? d.log : [] }; }
+function deskSave(a, d, what, by = me()) { d.log = [{ at: Date.now(), by, what }, ...(d.log || [])].slice(0, 60); store.set("desk:" + a.name, d); }
+const isReleaser = (a, acc) => !!(acc && a && a.accounts.has(acc));                                   // the account that mints the music
+const isDeskUser = (a, acc) => isReleaser(a, acc) || !!(acc && a && deskOf(a).helpers.some(h => h.acc === acc));
+const helperOf = (a, acc) => acc && a ? deskOf(a).helpers.find(h => h.acc === acc) : null;
+const canEditPage = (a, acc) => isReleaser(a, acc) || (helperOf(a, acc) && helperOf(a, acc).role !== "stats");   // "stats": sees the desk, changes nothing
+const isArtistOwner = a => canEditPage(a, me());          // the release account and its page-editor helpers edit the page
+const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const pickLive = pk => !!pk && (!pk.until || pk.until >= todayIso());   // an Artist Pick with an end date comes down after it
+const artistsOf = acc => acc ? ARTISTS.filter(a => isDeskUser(a, acc)) : [];
+function curatorEarn(acc) {              // curator shares paid to this account, each sale once (a whole-album sale sits on every one of its songs)
+  const seen = new Set(), sales = new Set(), sum = new Map();
+  for (const list of CHAIN.collects.values()) for (const col of list) { if (seen.has(col.trx)) continue; seen.add(col.trx);
+    (col.album ? col.album.outs : col.outs).forEach(o => { if (o.acc === acc && outRole(o, col) === "curator") { sales.add(col.trx); sum.set(o.q.sym, (sum.get(o.q.sym) || 0) + o.q.n); } }); }
+  return { n: sales.size, text: [...sum.entries()].map(([s, n]) => money(n, s)).join(" + ") };
+}
 const relDateOf = r => String(r.released || profileOf(r.artist).releaseDates?.[r.title] || new Date(r.created).toISOString().slice(0, 10));
 const relDateKnown = r => !!(r.released || profileOf(r.artist).releaseDates?.[r.title]);
 const relYear = r => relDateKnown(r) ? relDateOf(r).slice(0, 4) : `minted ${relDateOf(r).slice(0, 4)}`;
@@ -767,8 +851,8 @@ function artist(name) {
   const popular = all.slice().sort((x, y) => (plays(y) + 4 * (y.issued || 0)) - (plays(x) + 4 * (x.issued || 0))).slice(0, 10); LISTS.popular = popular;
   const popMeta = t => [plays(t) ? plural(plays(t), "play") : "", t.issued ? `${t.issued} collected` : ""].filter(Boolean).join(" · ");
   const rels = a.releases.slice().sort((x, y) => relDateOf(y).localeCompare(relDateOf(x)));
-  const pickRel = p.pick?.release && a.releases.find(r => r.title.toLowerCase() === String(p.pick.release).toLowerCase());
-  const owner = isArtistOwner(a), fol = follows().includes(a.name);
+  const pickRel = p.pick?.release && pickLive(p.pick) && a.releases.find(r => r.title.toLowerCase() === String(p.pick.release).toLowerCase());
+  const owner = isArtistOwner(a), member = owner, fol = follows().includes(a.name);
   const banner = imgUrl(p.banner), avatar = imgUrl(p.avatar) || ipfs(a.img);
   const links = Object.entries(p.links || {}).map(([k, u]) => [k, safeHref(u)]).filter(([, u]) => u);
   const g = genresOf(a), fans = ARTISTS.filter(x => x !== a && [...genresOf(x)].some(y => g.has(y))).slice(0, 6);
@@ -794,14 +878,12 @@ function artist(name) {
   <div class="actions ah-actions"><button class="btn big" id="play-artist">&#9654; Play</button><button class="btn ghost" id="shuf-artist">&#8644; Shuffle</button>
     <button class="btn ghost${fol ? " on" : ""}" id="follow">${fol ? "✓ Following" : "+ Follow"}</button><button class="btn ghost" id="share-artist">Share</button>
     </div>
-  ${owner ? `<div class="tools"><div class="tools-h"><b>Your artist tools</b><span class="muted small">Only you see this</span></div><div class="tools-grid">
-    <button data-tool="edit"><span>✎</span><b>Edit your page</b><small>Photos, bio, links, videos</small></button>
-    <button data-tool="songs"><span>♪</span><b>Lyrics, credits and stories</b><small>For every song</small></button>
-    <button data-tool="share"><span>⤴</span><b>Share your page</b><small>Put it in your Instagram and Spotify bio</small></button>
-    <div class="soon"><span>◎</span><b>Merch and collectables</b><small>Coming soon</small></div>
-    <div class="soon"><span>🎟</span><b>Tour dates and tickets</b><small>Coming soon</small></div>
-    <div class="soon"><span>⤓</span><b>Press kit</b><small>Full-size photos, bio and music for press, on request. Coming soon</small></div>
-    <a href="#/for-artists"><span>★</span><b>Everything you can do here</b><small>For artists</small></a></div></div>` : ""}
+  ${member ? `<div class="tools"><div class="tools-h"><b>Your artist tools</b><span class="muted small">Only you and your helpers see this</span></div><div class="tools-grid">
+    <a href="#/desk/${enc(a.name)}"><span>▣</span><b>Artist Desk</b><small>Releases, sales, Grant Radio, helpers</small></a>
+    ${owner ? `<button data-tool="edit"><span>✎</span><b>Edit your page</b><small>Photos, bio, links, videos</small></button>
+    <button data-tool="songs"><span>♪</span><b>Lyrics, credits and stories</b><small>For every song</small></button>`
+    : ""}
+    <button data-tool="share"><span>⤴</span><b>Share your page</b><small>Put it in your Instagram and Spotify bio</small></button></div></div>` : ""}
   <div class="subtabs"><button data-jump="popular" class="on">Popular</button><button data-jump="discography">Discography</button>${(p.videos || []).length ? `<button data-jump="videos">Videos</button>` : ""}<button data-jump="about">About</button>${fans.length ? `<button data-jump="fans">Fans also like</button>` : ""}</div>
   <div class="ah-top" id="popular">
     <div><h2>Popular</h2><div class="tracks" data-list="popular" id="pop-list">${popular.slice(0, 5).map((t, i) => trackRow(t, i, { thumb: 1, meta: popMeta })).join("")}</div>
@@ -840,7 +922,7 @@ function artist(name) {
   $("#follow").onclick = () => { const f = follows(), on = f.includes(a.name); store.set("follows", on ? f.filter(x => x !== a.name) : [...f, a.name]); toast(on ? `Unfollowed ${a.name}` : `Following ${a.name}`); route(true); };
   $("#share-artist").onclick = () => shareModal(`${a.name} on Grant Music`, location.href);
   $$("[data-ph]").forEach(b => b.onclick = () => lightbox(photos, +b.dataset.ph));
-  $$("[data-tool]").forEach(b => b.onclick = () => b.dataset.tool === "edit" ? editArtist(a.name) : b.dataset.tool === "songs" ? editArtist(a.name, all[0]?.id) : shareModal(`${a.name} on Grant Music`, location.href));
+  $$("[data-tool]").forEach(b => b.onclick = () => b.dataset.tool === "edit" ? editArtist(a.name) : b.dataset.tool === "songs" ? songPicker(a.name) : shareModal(`${a.name} on Grant Music`, location.href));
   $$("[data-ask]").forEach(b => b.onclick = () => { const k = b.dataset.ask, l = store.get("asks", []), on = l.includes(k); store.set("asks", on ? l.filter(x => x !== k) : [...l, k]);
     b.textContent = on ? "Ask for it" : "✓ Asked"; b.classList.toggle("on", !on);
     if (!on) toast(`Asked ${a.name} for “${k.split("|")[1]}”. They'll see how many fans asked.`); });
@@ -938,7 +1020,7 @@ function cropImage(file, o) {
   });
 }
 /* the artist edits their own page: bio, photos, links, Artist Pick, lyrics and song stories */
-function editArtist(name, focusTid) {
+function editArtist(name) {
   const a = ARTISTS.find(x => x.name === name); if (!a) return;
   const p = profileOf(name), all = a.releases.flatMap(r => r.tracks), keys = ["website", "spotify", "apple", "bandcamp", "youtube", "instagram", "facebook", "x", "tiktok", "soundcloud"];
   const m = modal(`<div class="m-head"><div><h3>Edit artist page</h3><div class="muted small">${esc(name)}</div></div><button class="x" data-mclose>&times;</button></div>
@@ -955,18 +1037,11 @@ function editArtist(name, focusTid) {
       <label>YouTube videos (one link per line)<textarea id="ea-vids" rows="3" placeholder="https://youtu.be/...">${esc((p.videos || []).map(v => "https://youtu.be/" + v.id).join("\n"))}</textarea></label>
       <div class="sub-h">Links</div>
       <div class="link-grid">${keys.map(k => `<label>${esc(LINK_NAMES[k] || k)}<input data-link="${k}" value="${esc(p.links?.[k] || "")}" placeholder="https://"></label>`).join("")}</div>
-      <div class="sub-h">Releases on your page</div>
-      <div class="hide-list">${a.releases.map(r => `<label class="toggle"><input type="checkbox" data-hidecol="${esc(r.collection)}"> Hide “${esc(r.title)}” (for test mints or old versions)</label>`).join("")}</div>
       <div class="sub-h">Artist Pick</div>
       <label>Pin a release<select id="ea-pick"><option value="">None</option>${a.releases.map(r => `<option${p.pick?.release === r.title ? " selected" : ""}>${esc(r.title)}</option>`).join("")}</select></label>
       <label>A note for fans<input id="ea-note" maxlength="160" value="${esc(p.pick?.note || "")}"></label>
-      <div class="sub-h" id="ea-lyr-h">Songs: lyrics, credits and about</div>
-      <label>Song<select id="ea-song">${all.map(t => `<option value="${esc(t.id)}"${t.id === focusTid ? " selected" : ""}>${esc(t.title)}${p.lyrics?.[t.id] ? " ✓" : ""}</option>`).join("")}</select></label>
-      <label>Lyrics<textarea id="ea-lyrics" rows="9" maxlength="8000" placeholder="Paste the full lyrics: one line per line, a blank line between verses, and write out every repeated chorus."></textarea><small class="muted">They show straight away. No middleman, no fee. Synced lyrics (line by line with the music) are coming.</small></label>
-      <label>Credits<textarea id="ea-credits" rows="5" maxlength="2000" placeholder="One per line, for example:&#10;Written by: Lachlan Grant&#10;Produced by: Lachlan Grant&#10;Mastered by: Alex DeYoung"></textarea></label>
-      <label class="toggle"><input type="checkbox" id="ea-allrel"> Use these credits for every song on this release</label>
-      <label>About this song<textarea id="ea-story" rows="4" maxlength="2000" placeholder="Where it came from, what it means to you"></textarea></label>
-      <p class="muted small" style="margin:0">Prototype: your changes are saved on this device and show straight away. Publishing them for every listener comes with signed artist profiles on Vibrr.</p>
+      <label>Show it until (leave empty to keep it up)<input id="ea-until" type="date" value="${esc(p.pick?.until || "")}"></label>
+      <p class="muted small" style="margin:0">Lyrics, credits and the story of each song are on that song's Passport. Prototype: your changes are saved on this device and show straight away. Publishing them for every listener comes with signed artist profiles on Vibrr.</p>
     </div>
     <div class="m-foot"><button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="ea-save">Save</button></div>`, "wide sheet");
   const saved = store.get("profile:" + name, null) || {};
@@ -983,30 +1058,63 @@ function editArtist(name, focusTid) {
   };
   $$("[data-clear]", m).forEach(b => b.onclick = () => { draft[b.dataset.clear] = ""; drawPics(); });
   drawPics();
-  const loadSong = () => { const id = $("#ea-song", m).value, t = byId.get(id); if (!t) return;
-    $("#ea-lyrics", m).value = draft.lyrics[id] ?? p.lyrics?.[id] ?? t.d.lyrics ?? "";
-    $("#ea-story", m).value = draft.stories[id] ?? p.stories?.[id] ?? String(t.d.about || "");
-    $("#ea-credits", m).value = draft.credits[id] ?? draft.albumCredits[t.release] ?? creditText(t); $("#ea-allrel", m).checked = false; };
-  const keepSong = () => { const id = $("#ea-song", m).value, t = byId.get(id); if (!t) return;
-    draft.lyrics[id] = $("#ea-lyrics", m).value.trim(); draft.stories[id] = $("#ea-story", m).value.trim();
-    const cr = $("#ea-credits", m).value.trim(); if ($("#ea-allrel", m).checked) { draft.albumCredits[t.release] = cr; delete draft.credits[id]; } else if (cr !== creditText(t)) draft.credits[id] = cr; };
-  let cur = $("#ea-song", m).value; loadSong();
-  $("#ea-song", m).onchange = () => { const nx = $("#ea-song", m).value; $("#ea-song", m).value = cur; keepSong(); $("#ea-song", m).value = cur = nx; loadSong(); };
-  if (focusTid) setTimeout(() => $("#ea-lyr-h", m)?.scrollIntoView({ block: "start" }), 50);
   $("#ea-save", m).onclick = () => {
-    keepSong();
     const links = {}; $$("[data-link]", m).forEach(i => { links[i.dataset.link] = i.value.trim(); });
     const hideCols = [...new Set([...(saved.hiddenCollections || []), ...$$("[data-hidecol]", m).filter(i => i.checked).map(i => i.dataset.hidecol)])];
-    const pick = $("#ea-pick", m).value ? { release: $("#ea-pick", m).value, note: $("#ea-note", m).value.trim() } : null;
+    const pick = $("#ea-pick", m).value ? { release: $("#ea-pick", m).value, note: $("#ea-note", m).value.trim(), until: $("#ea-until", m).value || "" } : null;
     const videos = $("#ea-vids", m).value.split(/\s+/).map(u => (u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1]).filter(Boolean).map(id => ({ id, title: (p.videos || []).find(v => v.id === id)?.title || "Video" }));
     try {
-      store.set("profile:" + name, { tagline: $("#ea-tag", m).value.trim(), location: $("#ea-loc", m).value.trim(), bio: $("#ea-bio", m).value.trim(),
+      store.set("profile:" + name, { ...saved, tagline: $("#ea-tag", m).value.trim(), location: $("#ea-loc", m).value.trim(), bio: $("#ea-bio", m).value.trim(),
         banner: draft.banner, avatar: draft.avatar, photos: draft.photos, photoCredit: "", videos, links, pick, lyrics: draft.lyrics, stories: draft.stories, credits: draft.credits, albumCredits: draft.albumCredits, hiddenCollections: hideCols });
       if (!localStorage.getItem("profile:" + name)) throw new Error("full");
     } catch { toast("Couldn't save: this device is out of space for photos. Try fewer gallery photos."); return; }
     MODAL_DIRTY = true; closeModal(); toast("Artist page saved");
     if (hideCols.length !== (saved.hiddenCollections || []).length) setTimeout(() => location.reload(), 700);   // hidden releases drop out on reload
   };
+}
+
+/* Edit one song: lyrics, credits, the story behind it (opened from the song's Passport, or the song list on the Desk) */
+function editSong(tid) {
+  const t = byId.get(String(tid)); if (!t || !isArtistOwner(artistOf(t))) return;
+  const name = t.artist, p = profileOf(name), r = relByKey.get(t.key), multi = (r?.tracks.length || 0) > 1, saved = store.get("profile:" + name, null) || {};
+  const m = modal(`<div class="m-head"><div><h3>Edit song</h3><div class="muted small">${esc(t.title)} · ${esc(t.release)}</div></div><button class="x" data-mclose>&times;</button></div>
+    <div class="m-body">
+      <label>Lyrics<textarea id="es-lyrics" rows="10" maxlength="8000" placeholder="Paste the full lyrics: one line per line, a blank line between verses, and write out every repeated chorus."></textarea></label>
+      <label>Credits<textarea id="es-credits" rows="5" maxlength="2000" placeholder="One per line, for example:&#10;Written by: Lachlan Grant&#10;Produced by: Lachlan Grant&#10;Mastered by: Alex DeYoung"></textarea></label>
+      ${multi ? `<label class="toggle"><input type="checkbox" id="es-allrel"> Use these credits for every song on ${esc(r.title)}</label>` : ""}
+      <label>About this song<textarea id="es-story" rows="4" maxlength="2000" placeholder="Where it came from, what it means to you"></textarea></label>
+      <p class="muted small" style="margin:0">Prototype: saved on this device and shown straight away. Publishing them for every listener comes with signed artist profiles on Vibrr.</p></div>
+    <div class="m-foot"><button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="es-save">Save</button></div>`, "wide sheet");
+  $("#es-lyrics", m).value = p.lyrics?.[t.id] ?? t.d.lyrics ?? "";
+  $("#es-story", m).value = p.stories?.[t.id] ?? String(t.d.about || "");
+  $("#es-credits", m).value = saved.credits?.[t.id] ?? saved.albumCredits?.[t.release] ?? creditText(t);
+  $("#es-save", m).onclick = () => {
+    const x = store.get("profile:" + name, null) || {}, cr = $("#es-credits", m).value.trim();
+    x.lyrics = { ...(x.lyrics || {}), [t.id]: $("#es-lyrics", m).value.trim() }; x.stories = { ...(x.stories || {}), [t.id]: $("#es-story", m).value.trim() };
+    x.credits = { ...(x.credits || {}) }; x.albumCredits = { ...(x.albumCredits || {}) };
+    if ($("#es-allrel", m)?.checked) { x.albumCredits[t.release] = cr; delete x.credits[t.id]; } else if (cr !== creditText(t)) x.credits[t.id] = cr;
+    try { store.set("profile:" + name, x); } catch { toast("Couldn't save: this device is out of space."); return; }
+    MODAL_DIRTY = true; closeModal(); toast(`Saved “${t.title}”`);
+  };
+}
+function songPicker(name) {           // every song, by release, each one opening its own editor
+  const a = ARTISTS.find(x => x.name === name); if (!a) return;
+  const m = modal(`<div class="m-head"><div><h3>Lyrics, credits and stories</h3><div class="muted small">Pick a song</div></div><button class="x" data-mclose>&times;</button></div>
+    <div class="m-body" style="padding-top:4px">${a.releases.map(r => `<div class="sub-h">${esc(r.title)}</div><div class="m-list" style="padding:0;max-height:none">${r.tracks.map(t => `<button class="m-row" data-es="${esc(t.id)}"><span class="m-name"><b>${esc(t.title)}</b><small class="muted">${lyricsOf(t).lyrics ? "Lyrics ✓" : "No lyrics yet"}${lyricsOf(t).story ? " · About ✓" : ""}</small></span></button>`).join("")}</div>`).join("")}</div>`, "sheet");
+  $$("[data-es]", m).forEach(b => b.onclick = () => editSong(b.dataset.es));
+}
+function hideReleases(name, pre = "") {         // the release account's call alone: hidden everywhere on Grant Music, undo any time
+  const a = ARTISTS.find(x => x.name === name); if (!a || !isReleaser(a, me())) return;
+  const saved = store.get("profile:" + name, null) || {}, hidden = saved.hiddenCollections || [];
+  const m = modal(`<div class="m-head"><div><h3>Hide a release</h3><div class="muted small">${esc(name)}</div></div><button class="x" data-mclose>&times;</button></div>
+    <div class="m-body"><p class="muted" style="margin-top:0">For test mints, old versions and mistakes. Hiding stops new sales; anyone who bought it keeps it. When a new version replaces it, the same split comes across and old links forward.</p>
+      <div class="hide-list">${a.releases.map(r => `<label class="toggle"><input type="checkbox" data-hidecol="${esc(r.collection)}"${r.collection === pre ? " checked" : ""}> Hide “${esc(r.title)}”</label>`).join("")}</div>
+      ${hidden.length ? `<p class="muted small">${plural(hidden.length, "release")} hidden now. <button class="btn ghost sm" id="hr-undo">Show them all again</button></p>` : ""}
+      <p class="muted small" style="margin:0">Prototype: hidden on this device. In the live version one signature from the release account hides it everywhere, written on chain.</p></div>
+    <div class="m-foot"><button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="hr-save">Hide</button></div>`, "sheet");
+  const put = list => { const x = store.get("profile:" + name, null) || {}; x.hiddenCollections = list; store.set("profile:" + name, x); closeModal(); setTimeout(() => location.reload(), 500); };
+  $("#hr-save", m).onclick = () => { const add = $$("[data-hidecol]", m).filter(i => i.checked).map(i => i.dataset.hidecol); if (!add.length) { closeModal(); return; } put([...new Set([...hidden, ...add])]); toast(`Hidden: ${plural(add.length, "release")}`); };
+  if ($("#hr-undo", m)) $("#hr-undo", m).onclick = () => { put([]); toast("All your releases are showing again"); };
 }
 
 /* Save a whole album or playlist offline: only the songs you own, as the lighter listening copy where there is one (wallet.js does the saving). */
@@ -1032,6 +1140,7 @@ async function release(key) {
         <button class="btn ghost" id="shuf-rel">&#8644; Shuffle</button>${offAllBtn(r.tracks)}
         <button class="btn ghost" data-save="${esc(r.tracks.map(t => t.id).join(","))}" data-label="${esc(`${r.title} · ${plural(r.tracks.length, "song")}`)}">+ Save to playlist</button>
         <button class="btn ghost" id="share">Share</button>
+        <a class="btn ghost" href="#/passport/release/${enc(r.key)}">Release Passport</a>
         <span id="rel-album" class="rel-album"></span>
         <a class="btn ghost" href="https://vibrr.ai/vibrr-market/collection/${enc(r.collection)}" target="_blank" rel="noopener">Collect on Vibrr ↗</a>
       </div>
@@ -1210,7 +1319,7 @@ async function passportPage(id) {
     <div class="pass-main">
       <div class="eyebrow">Music Passport</div>
       <h1>${esc(t.title)}</h1>
-      <div class="by">${isExplicit(t) ? `<span class="ex-badge" title="Explicit lyrics">E</span>` : ""}<a href="#/artist/${enc(t.artist)}"><b>${esc(t.artist)}</b></a> · <a class="muted" href="#/release/${enc(t.key)}">${esc(t.release)}</a></div>
+      <div class="by">${isExplicit(t) ? `<span class="ex-badge" title="Explicit lyrics">E</span>` : ""}<a href="#/artist/${enc(t.artist)}"><b>${esc(t.artist)}</b></a> · <a class="muted" href="#/release/${enc(t.key)}">${esc(t.release)}</a> · <a class="muted" href="#/passport/release/${enc(t.key)}">Release Passport</a></div>
       <div class="pass-fields">
         <div class="pf"><div class="k">℗ Copyright owner</div><div class="v big">${esc(pl.who || "Not declared")}</div></div>
         <div class="pf"><div class="k">© Publisher</div><div class="v big">${esc(cl.who || "Not declared")}</div></div>
@@ -1276,6 +1385,81 @@ async function passportPage(id) {
   collectors(t);
   await CHAIN.ready;
   if (location.hash.startsWith("#/passport/" + t.id)) { renderPaid(t); if (typeof renderOwnActions === "function") renderOwnActions(t); }
+}
+/* Release Passport (#/passport/release/<key>): the whole release, with a link to every song's own Passport */
+async function releasePassport(key) {
+  const r = relByKey.get(key); if (!r) return notFound();
+  const t0 = r.tracks[0], d = t0.d, rt = rightsOf(t0), kind = relKind(r), word = kind === "Single" ? "release" : kind === "EP" ? "EP" : "album";
+  LISTS.rp = r.tracks; setAmbient(r.img);
+  const al = r.tracks.length > 1 ? creditParts(t0).album : creditsOf(t0), collected = r.tracks.reduce((n, t) => n + (t.issued || 0), 0);
+  const codes = new Set(r.tracks.map(t => madeOf(t).code));
+  const made = codes.size === 1 && codes.has("none") ? "Not declared yet" : codes.has("human") && codes.has("assisted") ? "Human-made + AI-assisted" : codes.has("assisted") ? "AI-assisted" : codes.has("none") ? "Partly declared" : "✓ Human-made";
+  const kv = (k, v) => v ? `<div class="k">${k}</div><div class="v"><span>${esc(v)}</span></div>` : "";
+  view().innerHTML = `
+  <section class="pass-card">
+    <div class="pass-art"><img src="${esc(ipfs(r.img))}" alt=""></div>
+    <div class="pass-main">
+      <div class="eyebrow">Release Passport</div>
+      <h1>${esc(r.title)}</h1>
+      <div class="by"><a href="#/artist/${enc(r.artist)}"><b>${esc(r.artist)}</b></a> · <a class="muted" href="#/release/${enc(r.key)}">${kind} · ${plural(r.tracks.length, "song")}</a></div>
+      <div class="pass-fields">
+        <div class="pf"><div class="k">℗ Copyright owner</div><div class="v big">${esc(rt.pl.who || "Not declared")}</div></div>
+        <div class="pf"><div class="k">© Publisher</div><div class="v big">${esc(rt.cl.who || "Not declared")}</div></div>
+        <div class="pf"><div class="k">How it was made</div><div class="v">${esc(made)}</div></div>
+        <div class="pf"><div class="k">Edition</div><div class="v">${edition(t0)}</div></div>
+        <div class="pf"><div class="k">Collected</div><div class="v">${plural(collected, "copy", "copies")}</div></div>
+        <div class="pf"><div class="k">Released</div><div class="v">${relDateKnown(r) ? esc(relDate(relDateOf(r))) : "Minted " + date(r.created)}</div></div>
+      </div>
+      <div class="actions" data-list="rp">
+        <button class="btn big" data-play="0">&#9654; Play</button>
+        <button class="btn ghost" data-save="${esc(r.tracks.map(t => t.id).join(","))}" data-label="${esc(`${r.title} · ${plural(r.tracks.length, "song")}`)}">+ Save to playlist</button>
+        <button class="btn ghost" id="share-rp">Share Passport</button>
+        <span id="rel-album" class="rel-album"></span>
+        <a class="btn ghost" href="https://vibrr.ai/vibrr-market/collection/${enc(r.collection)}" target="_blank" rel="noopener">Collect on Vibrr ↗</a>
+        ${isReleaser(artistOf(t0), me()) ? `<button class="btn ghost" id="rp-hide">Hide this release</button>` : ""}
+      </div>
+    </div>
+    <div class="stamp">VERIFIED<br>ON CHAIN<span>${esc(r.collection)}</span></div>
+  </section>
+  <section class="pgrid">
+    <div class="panel wide"><h2>Songs <span class="n">${r.tracks.length}</span></h2>
+      <p class="muted small" style="margin-top:0">Every song has its own Passport, with its credits, lyrics, split and payment history.</p>
+      ${listHead("Edition")}<div class="tracks" data-list="rp">${r.tracks.map((t, i) => trackRow(t, i, { meta: x => `${x.issued} collected` })).join("")}</div></div>
+    <div class="panel"><h2>Copyright</h2>
+      <div class="owner-tiles">
+        <div class="owner"><div class="sym">℗</div><div class="what">Copyright owner</div><div class="who">${esc(rt.pl.who || "Not declared")}</div><div class="yr">${rt.pl.year ? "since " + esc(rt.pl.year) : ""}</div></div>
+        <div class="owner"><div class="sym">©</div><div class="what">Publisher</div><div class="who">${esc(rt.cl.who || "Not declared")}</div><div class="yr">${rt.cl.year ? "since " + esc(rt.cl.year) : ""}</div></div>
+      </div>
+      <p class="muted small" style="margin:12px 0 0">Owning a copy makes you a collector and supporter. The copyright stays with the names above.</p></div>
+    <div class="panel"><h2>Who made it</h2>${al.length ? creditRows(al) : `<p class="muted">No ${word} credits listed yet.</p>`}
+      <p class="muted small" style="margin:12px 0 0">${r.tracks.length > 1 ? `The credits shared by the whole ${word}. Each song's Passport lists who wrote and played on that song.` : "Who wrote and played on it."}</p></div>
+    <div class="panel wide"><h2>How each sale is shared</h2><div id="rp-paid"><span class="muted">Checking…</span></div></div>
+    <details class="panel wide tech"><summary>Technical details <span class="muted small">codes and wallets, for the curious</span></summary><div class="kv" style="margin-top:14px">
+      ${kv("UPC", d.upc)}${kv("Collection", r.collection)}${kv("Schema", t0.schema)}${kv("Created by wallet", t0.author)}${kv("Songs (templates)", r.tracks.map(t => t.id).join(", "))}
+      <div class="k">Raw record</div><div class="v"><a class="mono" target="_blank" rel="noopener" href="${API}/collections/${enc(r.collection)}">collection ${esc(r.collection)} ↗</a></div>
+    </div></details>
+    <div class="panel wide"><h2>Collectors</h2><div class="supporters" id="rp-col"><span class="muted">Loading…</span></div></div>
+  </section>`;
+  $("#share-rp").onclick = () => shareModal(`${r.title} by ${r.artist}: Release Passport`, location.href);
+  if ($("#rp-hide")) $("#rp-hide").onclick = () => hideReleases(r.artist, r.collection);
+  if (typeof renderAlbumOffer === "function") renderAlbumOffer(r);
+  hydrate(view());
+  const here = location.hash;
+  (async () => {                         // collectors of any song on the release
+    const counts = new Map(), el = () => location.hash === here && $("#rp-col");
+    try { for (const t of r.tracks) (await getJSON(`${API}/accounts?template_id=${t.id}&collection_name=${enc(t.collection)}&limit=100`)).forEach(x => counts.set(x.account, (counts.get(x.account) || 0) + (+x.assets))); }
+    catch { if (el()) el().innerHTML = `<span class="muted">Couldn't reach the chain right now.</span>`; return; }
+    const list = [...counts.entries()].sort((a, b) => b[1] - a[1]), box = el(); if (!box) return;
+    box.innerHTML = list.length ? list.slice(0, 40).map(([acc, n]) => personChip(acc, n > 1 ? ` <span class="muted">×${n}</span>` : "")).join("") + (list.length > 40 ? `<span class="muted">+${list.length - 40} more</span>` : "") : `<span class="muted">No collectors yet. Be the first.</span>`;
+    hydrate(box);
+  })();
+  await CHAIN.ready; const el = $("#rp-paid"); if (location.hash !== here || !el) return;
+  if (!CHAIN.ok) { el.innerHTML = `<p class="err">Couldn't read the payment record right now. Try again in a minute.</p>`; return; }
+  const st = relSales(r.tracks.map(t => t.id)), sums = map => [...map.entries()].map(([sy, n]) => money(n, sy)).join(" + ") || "nothing yet", paid = c => c.album ? c.album.paid : c.paid;
+  el.innerHTML = `<p style="margin:0 0 6px"><span class="muted">Split:</span> ${deskSplit(r)}</p>
+    ${r.tracks.length > 1 ? `<p class="muted small" style="margin:0 0 12px">Buy the whole ${word} and the payment is shared across its songs; each song's split pays out its part. Buy one song and that song's split pays out.</p>` : ""}
+    <div class="totals"><div class="stat"><b>${st.copies.toLocaleString()}</b><span>copies sold</span></div><div class="stat"><b>${st.sales.length.toLocaleString()}</b><span>sales</span></div><div class="stat"><b>${esc(sums(st.all))}</b><span>paid to the people who made it</span></div></div>
+    ${st.sales.length ? `<details class="tech-d"><summary>Payment history (${st.sales.length})</summary><div class="dk-log" style="margin-top:10px">${st.sales.slice(0, 30).map(({ c, t }) => `<div><span class="muted small">${date(c.time)}</span> ${acctLink(c.buyer)} collected ${c.album ? `the whole ${word} (${c.album.n} songs)` : `<a href="#/passport/${enc(t?.id || "")}">${esc(t?.title || "a song")}</a>`} for <b>${esc(money(paid(c).n, paid(c).sym))}</b> <a class="muted small" target="_blank" rel="noopener" href="${EXPLORER}/transaction/${enc(c.trx)}">receipt ↗</a></div>`).join("")}</div></details>` : `<p class="muted">No sales yet.</p>`}`;
 }
 function renderPaid(t) {
   const el = $("#paid"); if (!el) return;
@@ -1517,6 +1701,8 @@ async function corner(acc) {
   const [prof] = await Promise.all([profile(acc), (async () => {
     try { for (let page = 1; page <= 5; page++) { const d = await getJSON(`${API}/assets?owner=${enc(acc)}&limit=100&page=${page}&sort=transferred&order=desc`); assets = assets.concat(d); if (d.length < 100) break; if (page === 5) capped = true; } } catch {}
   })()]);
+  let chainDone = false;                 // the payment record says who curates: wait a moment for it, fill it in later if it's slow
+  if (CHAIN.ready) await Promise.race([CHAIN.ready.then(() => { chainDone = true; }), new Promise(r => setTimeout(r, 4000))]);
   if (!location.hash.startsWith("#/u/" + acc)) return;
   const isMe = acc === me(), c = isMe ? cornerCfg(acc) : {};
   const w = Object.assign({ group: true, orders: {}, hidden: [] }, c.wall || {});
@@ -1530,6 +1716,10 @@ async function corner(acc) {
   const song = byId.get(String(c.song || "")) || [...best.values()].sort((a, b) => a.m - b.m)[0]?.t;
   const first = music.length ? Math.min(...music.map(x => +x.a.minted_at_time)) : 0;
   const myPls = isMe ? PL.all().filter(p => !p.curator || p.curator === acc) : PL.all().filter(p => p.curator === acc);
+  // one account, one corner: its sections switch on by what the account does (releases music, curates, collects)
+  const arts = artistsOf(acc), cur = curatorEarn(acc);
+  const hatList = e => [arts.length ? "Artist" : "", myPls.some(p => !p.liked) || e.n ? "Curator" : "", best.size ? "Collector" : ""].filter(Boolean);
+  const hats = hatList(cur);
   const links = LINKS.filter(([k]) => safeUrl(c.links?.[k]));
   const checks = [["Banner", !!safeImg(c.banner)], ["Headline", !!c.headline], ["Bio", !!c.about], ["Social links", links.length > 0], ["Profile song", !!c.song], ["Top 8", (c.top8 || []).length > 0], ["Wall arranged", Object.values(w.orders || {}).some(o => o?.length)]];
   const score = Math.round(100 * checks.filter(x => x[1]).length / checks.length);
@@ -1539,13 +1729,21 @@ async function corner(acc) {
     <div class="c-head">${av(acc, "lg")}
       <div class="who"><h1><span data-pname="${esc(acc)}" data-tick>${esc(prof.name || acc)}</span></h1>
         <div class="handle">@${esc(acc)}${c.location ? ` · ${esc(c.location)}` : ""}${first ? ` · collecting since ${date(first)}` : ""}</div>
+        ${hats.length ? `<div class="hats">${hats.map(h => `<span class="hat">${h}</span>`).join("")}</div>` : ""}
         ${c.headline ? `<div class="headline"><span class="mood">Mood:</span> ${esc(c.headline)}</div>` : isMe ? `<div class="headline muted">Add a banner, headline, bio and links to make this corner yours.</div>` : ""}
         ${links.length ? `<div class="c-links">${links.map(([k, n]) => `<a class="pill" target="_blank" rel="noopener me" href="${esc(safeUrl(c.links[k]))}">${n} ↗</a>`).join("")}</div>` : ""}</div>
-      <div class="actions" style="margin:0">${isMe ? `<button class="btn" id="c-edit">Edit my corner</button>` : ""}<button class="btn ghost" id="c-share">Share</button></div>
+      <div class="actions" style="margin:0">${isMe ? `<button class="btn" id="c-edit">Edit my corner</button>` : ""}${arts.map(a => isMe ? `<a class="btn ghost" href="#/desk/${enc(a.name)}">Artist Desk</a>` : `<a class="btn ghost" href="#/artist/${enc(a.name)}">Artist page</a>`).join("")}<button class="btn ghost" id="c-share">Share</button></div>
     </div>
     <div class="stats" style="padding:0 6px"><div class="stat"><b>${best.size}</b><span>songs collected</span></div><div class="stat"><b>${new Set(music.map(x => x.t.artist)).size}</b><span>artists supported</span></div><div class="stat"><b>${early.length}</b><span>early-supporter badges</span></div><div class="stat"><b>${assets.length}${capped ? "+" : ""}</b><span>NFTs on the wall</span></div><div class="stat"><b>${myPls.length}</b><span>playlists</span></div></div>
+    <div class="c-pls"><div class="row-head" style="margin:6px 0 12px"><div><h2 style="margin:0">${isMe ? "Your playlists" : "Playlists"}</h2>${cur.n ? `<div class="muted small c-earn">Earned a curator share on ${plural(cur.n, "sale")}: ${esc(cur.text)}</div>` : ""}</div>
+      <span class="actions" style="margin:0">${myPls.length > 6 ? `<a class="btn ghost sm" href="#/playlists">See all ${myPls.length}</a>` : ""}${isMe ? `<button class="btn sm" data-newpl>+ New playlist</button>` : ""}</span></div>
+      ${myPls.length ? `<div class="grid">${myPls.slice(0, 6).map(plCard).join("")}</div>`
+        : isMe ? `<div class="empty-state" style="margin:0"><b>Make your first playlist</b>Your playlists lead your corner. Share one, and when someone collects a song from it, you can earn a curator share.<div class="actions" style="justify-content:center"><button class="btn" data-newpl>+ New playlist</button></div></div>`
+        : `<p class="muted" style="margin:0">No playlists yet.</p>`}</div>
     <div class="c-grid">
       <div style="display:flex;flex-direction:column;gap:20px">
+        ${arts.length ? `<div class="panel"><h2>Artist</h2>${arts.map(a => `<a class="m-row" href="#/artist/${enc(a.name)}"><img src="${esc(imgUrl(profileOf(a.name).avatar) || ipfs(a.img))}" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover"><span class="m-name"><b>${esc(a.name)}</b><small class="muted">${plural(a.releases.length, "release")} · ${plural(songCount(a), "song")}</small></span></a>`).join("")}
+          ${isMe ? `<a class="btn sm" style="margin-top:10px" href="#/desk/${enc(arts[0].name)}">Open your Artist Desk</a>` : ""}</div>` : ""}
         ${isMe ? `<div class="panel"><h2>Corner score <span class="n">${score}%</span></h2><div class="splitbar"><span style="width:${score}%;background:linear-gradient(90deg,var(--c),var(--accent))"></span></div>
           ${checks.filter(x => !x[1]).length ? `<div class="muted small">To finish: ${checks.filter(x => !x[1]).map(x => `<span class="pill">${x[0]}</span>`).join("")}</div>` : `<div class="small" style="color:var(--ok)">Fully dressed. Nice wall.</div>`}
           <p class="muted small" style="margin:10px 0 0">Coming: SI wall awards. Well-presented corners get featured on Discover and rewarded.</p></div>` : ""}
@@ -1553,7 +1751,6 @@ async function corner(acc) {
         ${song ? `<div class="panel"><h2>Profile song</h2><div class="psong" data-list="psong"><img src="${esc(ipfs(song.img))}" alt=""><div class="m"><b>${esc(song.title)}</b><span class="muted small">${esc(song.artist)}</span></div><button class="btn sm" data-play="0">&#9654;</button></div></div>` : ""}
         <div class="panel"><h2>Top 8</h2>${top8.length ? `<div class="top8">${top8.map((a, i) => `<a href="#/artist/${enc(a.name)}"><img loading="lazy" src="${esc(ipfs(a.img))}" alt=""><span class="rank">#${i + 1}</span><span>${esc(a.name)}</span></a>`).join("")}</div>` : `<p class="muted">Collect some music and the Top 8 fills itself.</p>`}</div>
         ${early.length ? `<div class="panel"><h2>Early supporter</h2>${early.slice(0, 16).map(x => `<a class="badge" href="#/passport/${enc(x.t.id)}">${esc(x.t.title)} #${x.m}</a>`).join("")}</div>` : ""}
-        <div class="panel"><h2>Playlists</h2>${myPls.length ? myPls.slice(0, 8).map(p => `<a class="m-row" href="#/pl/${enc(p.id)}">${mosaic(p.ids, "mosaic sm")}<span class="m-name"><b>${esc(p.name)}</b><span class="muted">${plural(p.ids.length, "song")}</span></span></a>`).join("") : `<p class="muted small">${isMe ? "Make one from any song with +." : "Playlists shared by this curator will show here once playlists live on chain. For now, open their share links."}</p>`}</div>
       </div>
       <div class="panel"><div class="row-head" style="margin:0 0 12px"><h2 style="margin:0">Poster wall</h2>
         <span class="actions" style="margin:0"><label class="toggle"><input type="checkbox" id="w-group"${w.group !== false ? " checked" : ""}> Group collections</label>${isMe ? `<button class="btn ghost sm" id="w-arrange">Arrange wall</button>` : ""}</span></div>
@@ -1561,6 +1758,13 @@ async function corner(acc) {
         <div id="wall"></div>${capped ? `<p class="muted small">Showing the latest 500 NFTs.</p>` : ""}
       </div>
     </div></div>`;
+  const plsBox = $(".c-pls");             // only this render: if the page has been drawn again since, leave it alone
+  if (!chainDone && CHAIN.ready) CHAIN.ready.then(() => {
+    if (!plsBox?.isConnected || $(".c-earn", plsBox)) return; const e = curatorEarn(acc); if (!e.n) return;
+    const hl = hatList(e).map(x => `<span class="hat">${x}</span>`).join(""), h = $(".corner .hats");
+    if (h) h.innerHTML = hl; else $(".corner .handle")?.insertAdjacentHTML("afterend", `<div class="hats">${hl}</div>`);
+    $(".row-head h2", plsBox)?.insertAdjacentHTML("afterend", `<div class="muted small c-earn">Earned a curator share on ${plural(e.n, "sale")}: ${esc(e.text)}</div>`);
+  });
   const bu = safeImg(c.banner);
   if (bu) { const b = $("#c-banner"); b.classList.add("has-img"); b.style.backgroundImage = `linear-gradient(180deg,rgba(6,6,7,0) 45%,rgba(6,6,7,.6)),url("${bu}")`; }
 
@@ -1585,13 +1789,17 @@ async function corner(acc) {
   };
   const draw = () => {
     const vis = groups.filter(g => arranging || !hidden.has(g.key));
-    const kinds = { all: vis.length, music: vis.filter(g => g.kind === "music").length, gigs: vis.filter(g => g.kind === "gigs").length, art: vis.filter(g => g.kind === "art").length };
+    const pls = arranging ? [] : myPls.filter(p => p.ids.length);
+    const kinds = { all: vis.length, music: vis.filter(g => g.kind === "music").length + pls.length, gigs: vis.filter(g => g.kind === "gigs").length, art: vis.filter(g => g.kind === "art").length };
     $("#wall-tabs").innerHTML = arranging ? `<span class="muted small">Drag tiles to reorder. Hide anything you don't want on show (test mints, spam drops). Then press Done.</span>`
       : [["all", "Everything"], ["music", "Music"], ["gigs", "Gigs & tickets"], ["art", "Art & more"]].map(([k, n]) => `<button class="tab${tab === k ? " on" : ""}" data-k="${k}">${n} · ${kinds[k]}</button>`).join("");
     $$("#wall-tabs .tab").forEach(b => b.onclick = () => { tab = b.dataset.k; draw(); });
     const list = vis.filter(g => arranging || tab === "all" || g.kind === tab);
-    $("#wall").innerHTML = list.length ? `<div class="wall${arranging ? " arranging" : ""}">${list.map(tile).join("")}</div>${!arranging && isMe && hidden.size ? `<p class="muted small">${hidden.size} hidden from your wall.</p>` : ""}`
-      : `<div class="empty-state" style="margin:0"><b>${tab === "gigs" ? "No gig tickets yet" : "Nothing here yet"}</b>${tab === "gigs" ? "When artists mint tickets or proof-of-attendance NFTs for their shows, the gigs you've been to land here." : ""}</div>`;
+    const plTiles = tab === "music" && pls.length ? `<div class="sub-h">Playlists</div><div class="wall">${pls.map(p => `<a class="poster" href="#/pl/${enc(p.id)}"><div class="pmedia">${mosaic(p.ids)}</div><div class="cap"><b>${esc(p.name)}</b><span class="muted">${plural(p.ids.length, "song")}</span></div></a>`).join("")}</div>${list.length ? `<div class="sub-h">Albums and singles</div>` : ""}` : "";
+    const tabNote = arranging ? "" : tab === "gigs" ? `<p class="muted small" style="margin:0 0 12px">Gig tickets and collectables from artists are on Vibrr. <a target="_blank" rel="noopener" href="https://vibrr.ai/vibrr-market" style="color:var(--accent)">Find them on Vibrr ↗</a></p>`
+      : tab === "art" ? `<p class="muted small" style="margin:0 0 12px">Every other collectable you hold on the XPR Network: art, memes, game items and more.</p>` : "";
+    $("#wall").innerHTML = tabNote + plTiles + (list.length ? `<div class="wall${arranging ? " arranging" : ""}">${list.map(tile).join("")}</div>${!arranging && isMe && hidden.size ? `<p class="muted small">${hidden.size} hidden from your wall.</p>` : ""}`
+      : plTiles ? "" : `<div class="empty-state" style="margin:0"><b>${tab === "gigs" ? "No gig tickets yet" : "Nothing here yet"}</b>${tab === "gigs" ? "When artists mint tickets or proof-of-attendance NFTs for their shows, the gigs you've been to land here." : ""}</div>`);
     $$("#wall [data-group]").forEach(b => b.onclick = () => openGroup(groups.find(g => g.key === b.dataset.group)));
     $$("#wall [data-hide]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.hide; hidden.has(k) ? hidden.delete(k) : hidden.add(k); draw(); });
     if (arranging) {
@@ -1620,6 +1828,7 @@ async function corner(acc) {
     persist(); sortGroups(); draw(); toast("Wall saved");
   };
   $("#c-share").onclick = () => shareModal(`${prof.name || acc}'s corner on Grant Music`, location.href);
+  $$("[data-newpl]").forEach(b => b.onclick = () => { const pl = PL.create(`My Playlist #${PL.all().length + 1}`); location.hash = "#/pl/" + pl.id + "/edit"; });
   if (isMe) $("#c-edit").onclick = () => editCorner(acc, wallGroups(assets, true));
   hydrate(view());
 }
@@ -1955,7 +2164,7 @@ function tabFor(p0) {
   if (TABS.includes(p0)) return p0;
   if (p0 === "economy") return "playlists";
   if (NAV.stack.length > 1) return NAV.tab;                     // detail pages belong to the tab you opened them from
-  return { pl: "library", offline: "library", u: "library", p: "playlists", playlist: "playlists", mix: "playlists", artist: "artists" }[p0] || "home";
+  return { pl: "library", offline: "library", u: "library", desk: "library", p: "playlists", playlist: "playlists", mix: "playlists", artist: "artists" }[p0] || "home";
 }
 function pageTitle(p0) {
   if (TABS.includes(p0) && p0 !== "playlists") return TAB_NAME[p0];
@@ -2018,7 +2227,7 @@ function route(keep) {
     case "pl": playlistPage(parts[1], parts[2] === "edit"); break;
     case "p": sharedView(parts[1] || ""); break;
     case "playlist": sharedView(b64e(JSON.stringify({ n: parts[1] || "Playlist", i: (parts[2] || "").split(",") }))); break;
-    case "passport": passportPage(parts[1]); break;
+    case "passport": if (parts[1] === "release") releasePassport(parts.slice(2).join("/")); else passportPage(parts[1]); break;
     case "u": corner(parts[1]); break;
     case "playlists": playlistsPage(parts[1]); break;
     case "economy": playlistsPage("economy"); break;                       // old links still land in the right place
@@ -2054,11 +2263,11 @@ function route(keep) {
       if (last && last !== curHash()) { e.preventDefault(); location.hash = last; }
       return;
     }
-    const el = t.closest("[data-editlyrics]"); if (el) { const tt = byId.get(el.dataset.editlyrics); if (tt) editArtist(tt.artist, tt.id); return; }
+    const el = t.closest("[data-editlyrics]"); if (el) { editSong(el.dataset.editlyrics); return; }
     const pr = t.closest("[data-playrel]"); if (pr) { e.preventDefault(); const r = relByKey.get(pr.dataset.playrel); if (r) playQueue(r.tracks); return; }
     const px = t.closest("[data-playmix]"); if (px) { e.preventDefault(); const x = MIXES.find(y => y.slug === px.dataset.playmix); if (x) playQueue(mixTracks(x)); return; }
     const pp = t.closest("[data-playpl]"); if (pp) { e.preventDefault(); const p = PL.get(pp.dataset.playpl); if (p) playQueue(p.ids.map(i => byId.get(i))); return; }
-    const pl = t.closest("[data-play]"); if (pl) { const box = pl.closest("[data-list]"), list = box && LISTS[box.dataset.list]; if (list) playQueue(list, +pl.dataset.play, box.dataset.ctx || ""); return; }
+    const pl = t.closest("[data-play]"); if (pl) { const box = pl.closest("[data-list]"), list = box && LISTS[box.dataset.list]; if (list) playQueue(list, +pl.dataset.play, box.dataset.ctx || "", box.dataset.list === "station"); return; }
     const lk = t.closest("[data-like]"); if (lk) { if (lk.dataset.like) toggleLike(lk.dataset.like); return; }
     const sv = t.closest("[data-save]"); if (sv) { if (sv.dataset.save) saveTo(sv.dataset.save.split(",").map(i => byId.get(i)), sv.dataset.label); return; }
     const rm = t.closest("[data-remove]"); if (rm) {

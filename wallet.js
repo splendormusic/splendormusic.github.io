@@ -156,13 +156,17 @@ function updateCollectBtn(t) {
   b.className = "btn sm" + (ci.owned ? " ghost owned" : "");
   b.textContent = ci.owned ? `✓ Yours${mintTag(t.id)}` : `Collect · ${ci.label}`;
 }
+function freeNote(t) {            // how many of the free plays are left, under the Collect button
+  if (typeof freeLeft !== "function") return ""; const left = freeLeft(t), lim = freeLimit(t);
+  return left === Infinity ? "" : `<span class="muted small free-left">${left ? `${left} of ${lim} free plays left` : "Your free plays are used: collect it to keep listening"}</span>`;
+}
 function renderOwnActions(t) {
   const el = $("#own-actions"); if (!el) return;
   const ci = collectInfo(t), more = ci.owned && collectInfo(t, true);
   el.innerHTML = ci.owned
     ? `<span class="pill ok">✓ You own ${mintTag(t.id).trim() || "this"}</span><button class="btn ghost" data-offline="${esc(t.id)}">${OFF.has(t.id) ? "✓ Saved offline" : "⤓ Save offline"}</button><button class="btn ghost" data-dl="${esc(t.id)}">Download file</button>${more.ok ? `<button class="btn ghost" data-collect="${esc(t.id)}" data-again="1">Collect another copy · ${esc(more.label)}</button>` : ""}`
-    : ci.ok ? `<button class="btn" data-collect="${esc(t.id)}">Collect · ${esc(ci.label)}</button>`
-    : `<a class="btn ghost" href="${vibrrUrl(t)}" target="_blank" rel="noopener" title="${esc(ci.why)}">Collect on Vibrr ↗</a>`;
+    : (ci.ok ? `<button class="btn" data-collect="${esc(t.id)}">Collect · ${esc(ci.label)}</button>`
+    : `<a class="btn ghost" href="${vibrrUrl(t)}" target="_blank" rel="noopener" title="${esc(ci.why)}">Collect on Vibrr ↗</a>`) + freeNote(t);
 }
 // prices are read once per page: refresh the buttons when they land, and again on each new page
 function refreshBuy() {
@@ -347,8 +351,19 @@ async function renderAlbumOffer(r) {
   ALBUM.set(r.collection, { b, bp, ids, songs, oneByOne });
   el.innerHTML = `<button class="btn" data-album="${esc(r.collection)}">Collect the ${ids.length <= 7 ? "EP" : "album"} · ${esc(money(bp.amt, bp.sym))}</button>${oneByOne > bp.amt ? `<span class="muted small album-save"><s>${esc(money(oneByOne, bp.sym))}</s> one by one · save ${esc(money(oneByOne - bp.amt, bp.sym))}</span>` : ""}`;
 }
+// the album or EP price for a release, ready for a data-album button anywhere (the free-plays prompt uses it)
+async function albumOfferFor(r) {
+  if (!r || !r.collection) return null;
+  await curation(); if (!CUR.live) return null;
+  const [b] = await Promise.all([albumBundle(r.collection), loadPrices()]); if (!bundleOk(b)) return null;
+  const bp = priceRow({ price: b.price, contract: b.token_contract }), ids = b.template_ids.map(String), songs = ids.map(id => byId.get(id)).filter(Boolean);
+  if (!songs.some(x => r.tracks.includes(x))) return null;
+  const rows = ids.map(id => PRICES.rows.get(id)), same = rows.every(x => x && x.sym === bp.sym && x.contract === bp.contract);
+  ALBUM.set(r.collection, { b, bp, ids, songs, oneByOne: same ? rows.reduce((n, x) => n + x.amt, 0) : 0 });
+  return { kind: ids.length <= 7 ? "EP" : "album", label: money(bp.amt, bp.sym) };
+}
 async function albumCollect(col) {
-  const a = ALBUM.get(col), r = RELNOW; if (!a || !r) return;
+  const a = ALBUM.get(col), r = RELNOW && RELNOW.collection === col ? RELNOW : RELEASES.find(x => x.collection === col); if (!a || !r) return;
   const kind = a.ids.length <= 7 ? "EP" : "album", owned = a.ids.filter(id => OWN.has(id)).length;
   const planHtml = (bp, oneByOne, memo, note, curators = [], bps = 0) => { const legs = albumLegs(a.b, curators, bps); return `
       <div class="psong"><img src="${esc(ipfs(r.img))}" alt=""><div class="m"><b>${esc(r.title)}</b><span class="muted small">${plural(a.ids.length, "song")}: one fresh copy of each, minted to your account in track order</span></div><b>${esc(money(bp.amt, bp.sym))}<small class="muted" style="display:block;font-weight:500;font-size:11px">${esc(bp.price)}</small></b></div>
@@ -420,7 +435,7 @@ async function toggleOffline(id) {
     await c.put(offKey(t.id), new Response(blob, { headers: { "Content-Type": type } }));
     try { for (let g = 0; g < GATEWAYS.length; g++) { const r = await fetch(ipfs(t.img, g)); if (r.ok) { await c.put(offArt(t.id), r); break; } } } catch {}
     OFF.add(t.id); navigator.storage?.persist?.().catch(() => {});
-    if (!BATCH) toast(`“${t.title}” is on this device (${(blob.size / 1e6).toFixed(0)} MB). It plays offline.`);
+    if (!BATCH) toast(`“${t.title}” is saved in Grant Music on this device (${(blob.size / 1e6).toFixed(0)} MB${blob.isListen ? ", the lighter listening copy" : ", the full-quality file"}). It plays with no connection.`, { label: "Open", fn: () => { location.hash = "#/offline"; } });
   } catch (e) { toast(`Couldn't save “${t.title}”: ${e.message}`); }
   DL.delete(t.id); refreshOff();
 }
@@ -429,7 +444,7 @@ async function saveAllOffline(ids, quiet) {
   const todo = ids.filter(id => !OFF.has(id) && !DL.has(id)); if (!todo.length) { if (!quiet) toast("Already on this device ✓ To remove a song, tap its ✓ in your offline music"); return; }
   for (let i = 0; i < todo.length; i++) { if (OFF.has(todo[i])) continue; BATCH = `${i + 1} of ${todo.length}`; await toggleOffline(todo[i]); }
   BATCH = ""; refreshOff(); const ok = todo.filter(id => OFF.has(id)).length;
-  toast(ok === todo.length ? `Done: ${plural(ok, "song")} saved to this device` : `Saved ${ok} of ${todo.length}. The rest didn't save: check your signal and space, then try again`); meter();
+  toast(ok === todo.length ? `Done: ${plural(ok, "song")} saved in Grant Music on this device. Find them in Library, On this device.` : `Saved ${ok} of ${todo.length}. The rest didn't save: check your signal and space, then try again`, { label: "Open", fn: () => { location.hash = "#/offline"; } }); meter();
 }
 let BATCH = "";
 async function meter() {
@@ -477,7 +492,7 @@ function bindLibraryExtras() {
 VIEWS.offline = () => {
   const list = [...OFF].map(id => byId.get(id)).filter(Boolean); LISTS.offline = list;
   view().innerHTML = `<section class="plhead"><div class="mosaic xl liked" style="background:linear-gradient(135deg,#0f766e,#5eead4)">⤓</div>
-    <div class="plmeta"><div class="eyebrow">On this device</div><h1>Offline</h1><div class="muted small">${plural(list.length, "song")} you own, saved to this device. They play with no connection.</div>
+    <div class="plmeta"><div class="eyebrow">On this device</div><h1>Offline</h1><div class="muted small">${plural(list.length, "song")} you own, saved inside Grant Music on this device. They play with no connection. Saving offline keeps the lighter listening copy where the artist has one; to keep the full-quality file on your computer, use Download on the song's Passport.</div>
     ${list.length ? `<div class="actions"><button class="btn big" id="off-play">&#9654; Play</button><button class="btn ghost" id="off-shuf">&#8644; Shuffle</button></div>` : ""}</div></section>
     ${list.length ? `${listHead()}<div class="tracks" data-list="offline">${list.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, release: 1 })).join("")}</div>`
       : `<div class="empty-state"><b>Nothing saved yet</b>Tap ⤓ on any song you own to keep it on this device.</div>`}`;
