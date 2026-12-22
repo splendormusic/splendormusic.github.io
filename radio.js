@@ -23,6 +23,56 @@ function spread(list, perArtist = RADIO.perArtist, max = 25) {
   for (const t of list) { if ((n.get(t.artist) || 0) >= cap) continue; n.set(t.artist, (n.get(t.artist) || 0) + 1); out.push(t); if (out.length >= max) break; }
   return out;
 }
+/* ---------- Live radio (his call 22 Dec 2026: "to be radio, it's a live stream everyone tunes into; that's what separates radio from a playlist") ----------
+   Every station has a running order and a clock, so whoever tunes in hears the same song at the same moment, from wherever
+   it's up to. No server: every browser works the same schedule out from the time. Each time a station has played all its
+   songs (a "cycle") the order is shuffled afresh, the same shuffle for everyone. On air there's no skipping and no choosing:
+   a song picked from the station's list plays on demand, and counts as one of the 3 free plays. */
+const LIVE_EPOCH = Date.UTC(2026, 11, 1);
+// each song's length in whole seconds, measured 22 Dec 2026 from the file it streams (Vibrr's feed gives the same, rounded down).
+// Songs added later use Vibrr's duration_seconds, then a measurement on this device.
+const SONG_SECS = {"130256":276,"130258":244,"130259":197,"130260":192,"130261":244,"130262":181,"130263":315,"130264":219,"130265":189,"130266":197,"130267":326,"130268":291,
+  "134456":193,"134457":163,"134458":202,"134459":155,"134460":207,"134461":209,"134462":198,"134463":198,"134464":221,"134465":196,"134466":215,"134467":227,"134496":119,"134499":364,"134500":129,"134501":132};
+function songSecs(t) { const v = SONG_SECS[t.id] || VR.byId.get(t.id)?.secs || (store.get("dur", {})[t.id] || 0); return v > 0 ? v : 0; }
+function measure(t) {
+  return new Promise(ok => { const a = new Audio(), done = d => { clearTimeout(tm); a.removeAttribute("src"); if (d > 0) { const m = store.get("dur", {}); m[t.id] = Math.floor(d); store.set("dur", m); } ok(); };
+    const tm = setTimeout(() => done(0), 15000); a.preload = "metadata"; a.onloadedmetadata = () => done(isFinite(a.duration) ? a.duration : 0); a.onerror = () => done(0); a.src = srcOf(t, 0); });
+}
+const seedOf = str => { let h = 2166136261; for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const liveSet = s => [...new Map(s.tracks.filter(t => songSecs(t) > 0).map(t => [t.id, t])).values()].sort((a, b) => a.id.localeCompare(b.id));
+function cycleOrder(set, slug, n, fix = true) {
+  const a = set.slice(), r = rng(seedOf(slug + ":" + n));
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (fix && a.length > 2 && a[0] === cycleOrder(set, slug, n - 1, false).at(-1)) [a[0], a[1]] = [a[1], a[0]];   // never the same song twice in a row
+  return a;
+}
+// what's on air now and next: [{ t, start, end }] (times in ms)
+function liveAt(s, now = Date.now(), count = 1) {
+  const set = liveSet(s); if (!set.length) return [];
+  const total = set.reduce((n, t) => n + songSecs(t) * 1000, 0);
+  let cyc = Math.floor((now - LIVE_EPOCH) / total), at = LIVE_EPOCH + cyc * total, order = cycleOrder(set, s.slug, cyc), i = 0;
+  while (at + songSecs(order[i]) * 1000 <= now) { at += songSecs(order[i]) * 1000; i++; }
+  const out = [];
+  while (out.length < count) {
+    const t = order[i], d = songSecs(t) * 1000; out.push({ t, start: at, end: at + d }); at += d; i++;
+    if (i >= order.length) { cyc++; order = cycleOrder(set, s.slug, cyc); i = 0; }
+  }
+  return out;
+}
+async function tuneIn(slug) {
+  const s = radioStations().find(x => x.slug === slug); if (!s) return;
+  const missing = s.tracks.filter(t => !songSecs(t));
+  if (missing.length) { toast(`Tuning in to ${s.name}…`); for (let i = 0; i < missing.length; i += 4) await Promise.all(missing.slice(i, i + 4).map(measure)); }
+  const sched = liveAt(s, Date.now(), 12); if (!sched.length) { toast(`${s.name} has nothing on air right now`); return; }
+  const ctx = (s.ctx || `Grant Radio · ${s.name}`) + " · Live", now = sched[0];
+  const same = P.live?.slug === slug && P.cur()?.id === now.t.id && P.audio.getAttribute("src");
+  P.live = { slug, name: s.name }; P.liveStart = now.start; P.queue = sched.map(x => x.t); P.i = 0; P.ctx = ctx; P.pick = "";
+  if (same) { const off = (Date.now() - now.start) / 1000; if (Math.abs(P.audio.currentTime - off) > 2) P.audio.currentTime = off; P.audio.play().catch(() => {}); }
+  else loadTrack();
+  liveUi(); if (typeof npRender === "function") npRender();
+}
+
 function radioStations() {
   const bySi = TRACKS.slice().sort((a, b) => siPick(b).score - siPick(a).score);
   const st = [{ slug: "new-talent", name: "New Talent", blurb: "Newer artists still waiting to be discovered.", tracks: spread(bySi, 2, 25), h: 300 },
@@ -46,20 +96,18 @@ function radioStations() {
   }
   return st.filter(s => s.tracks.length);
 }
-const stationCard = s => `<a class="station" href="#/radio/${enc(s.slug)}" style="--sh:${s.h}">
-  <div class="st-art">${mosaic(s.tracks.map(t => t.id))}<span class="st-live">${esc(s.chip || "GRANT RADIO")}</span><button class="fab" data-station="${esc(s.slug)}" title="Play ${esc(s.name)}">&#9654;</button></div>
-  <div class="c"><div class="t">${esc(s.name)}</div><div class="a">${plural(s.tracks.length, "song")} · ${plural(new Set(s.tracks.map(t => t.artist)).size, "artist")}</div></div></a>`;
-function playStation(slug, start = 0) {
-  const s = radioStations().find(x => x.slug === slug); if (!s) return;
-  playQueue(s.tracks, start, s.ctx || `Grant Radio · ${s.name}`);
-}
+const stationCard = s => { const on = liveAt(s)[0];
+  return `<a class="station" href="#/radio/${enc(s.slug)}" style="--sh:${s.h}">
+  <div class="st-art">${mosaic(s.tracks.map(t => t.id))}<span class="st-live"><i class="live-dot"></i>${esc(s.chip || "LIVE · GRANT RADIO")}</span><button class="fab" data-station="${esc(s.slug)}" title="Tune in to ${esc(s.name)}">&#9654;</button></div>
+  <div class="c"><div class="t">${esc(s.name)}</div><div class="a">${on ? `On now: ${esc(on.t.title)}` : `${plural(s.tracks.length, "song")} · ${plural(new Set(s.tracks.map(t => t.artist)).size, "artist")}`}</div></div></a>`; };
+const playStation = slug => tuneIn(slug);     // every station is live: tuning in joins it wherever it's up to
 
 function radioHome() {
   const st = radioStations();
   view().innerHTML = `
   <section class="manifesto" style="padding:38px 36px"><div class="eyebrow">Grant Radio</div><h1 style="font-size:44px">Free listening. Nobody can pay their way on.</h1>
-    <p>No account needed, nothing to buy. For now, songs are sorted by the open rules below. The plan is for a person to listen to every song before it goes on. Every song has a Collect button if it moves you.</p>
-    <div class="actions"><button class="btn big" data-station="new-talent">&#9654; Play New Talent</button><a class="btn ghost" href="#/radio/submit">Artists: submit your music</a></div></section>
+    <p>No account needed, nothing to buy. Every station is live: tune in and you hear the same song as everyone else, right now, like real radio. For now the open rules below choose the songs; the plan is for a person to listen to every song before it goes on. Every song has a Collect button if it moves you.</p>
+    <div class="actions"><button class="btn big" data-station="new-talent">&#9654; Tune in: New Talent</button><a class="btn ghost" href="#/radio/submit">Artists: submit your music</a></div></section>
   <div class="row-head"><h2>Stations</h2><span class="muted small">${plural(st.length, "station")}</span></div>
   <div class="grid">${st.map(stationCard).join("")}</div>
   <div class="pgrid">
@@ -88,12 +136,22 @@ function stationPage(slug) {
   const s = radioStations().find(x => x.slug === slug); if (!s) return notFound();
   LISTS.station = s.tracks;
   view().innerHTML = `<section class="plhead" style="background:linear-gradient(180deg,hsla(${s.h},70%,45%,.25),rgba(14,14,17,.6))">${mosaic(s.tracks.map(t => t.id), "mosaic xl")}
-    <div class="plmeta"><div class="eyebrow">${esc(s.eyebrow || "Grant Radio station")}</div><h1>${esc(s.name)}</h1><div class="desc">${esc(s.blurb)}</div>
-      <div class="muted small">${plural(s.tracks.length, "song")} · ${plural(new Set(s.tracks.map(t => t.artist)).size, "artist")} · free to play</div>
-      <div class="actions"><button class="btn big" data-station="${esc(s.slug)}">&#9654; Play station</button><button class="btn ghost" id="st-shuf">&#8644; Shuffle</button><button class="btn ghost" id="st-share">Share</button>${s.slug === "vibrr-radio" ? `<a class="btn ghost" href="https://vibrr.ai/radio" target="_blank" rel="noopener">Open Vibrr Radio ↗</a>` : ""}</div></div></section>
-    ${listHead(s.head || "Why it's here")}<div class="tracks" data-list="station" data-ctx="${esc(s.ctx || "Grant Radio · " + s.name)}">${s.tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, meta: s.meta || (x => siPick(x).why.join(" · ") || "open-rules pick") })).join("")}</div>`;
+    <div class="plmeta"><div class="eyebrow"><i class="live-dot"></i>${esc(s.eyebrow || "Grant Radio station")} · Live</div><h1>${esc(s.name)}</h1><div class="desc">${esc(s.blurb)}</div>
+      <div class="muted small">${plural(s.tracks.length, "song")} · ${plural(new Set(s.tracks.map(t => t.artist)).size, "artist")} · live and free: everyone hears the same song</div>
+      <div class="actions"><button class="btn big" data-station="${esc(s.slug)}">&#9654; Tune in</button><button class="btn ghost" id="st-share">Share</button>${s.slug === "vibrr-radio" ? `<a class="btn ghost" href="https://vibrr.ai/radio" target="_blank" rel="noopener">Open Vibrr Radio ↗</a>` : ""}</div></div></section>
+    <div class="panel on-air" id="on-air"></div>
+    <div class="row-head"><h2>Every song on ${esc(s.name)}</h2><span class="muted small">Tap one to hear it now, on demand (it counts as one of your 3 free plays)</span></div>
+    ${listHead(s.head || "Why it's here")}<div class="tracks" data-list="station" data-ctx="${esc(s.name)} · picked">${s.tracks.map((t, i) => trackRow(t, i, { thumb: 1, artist: 1, meta: s.meta || (x => siPick(x).why.join(" · ") || "open-rules pick") })).join("")}</div>`;
   if (s.tracks[0]) setAmbient(s.tracks[0].img);
-  $("#st-shuf").onclick = () => playQueue(shuffled(s.tracks), 0, s.ctx || `Grant Radio · ${s.name}`);
+  const box = $("#on-air"), hm = ms => new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const paint = () => { if (!box.isConnected) { clearInterval(tick); return; }
+    const sch = liveAt(s, Date.now(), 7), on = sch[0]; if (!on) { box.innerHTML = `<p class="muted">Nothing on air right now.</p>`; return; }
+    const pct = Math.min(100, 100 * (Date.now() - on.start) / (on.end - on.start)), mine = P.live?.slug === s.slug && !P.audio.paused;
+    box.innerHTML = `<div class="oa-now"><img src="${esc(art(on.t))}" alt=""><div class="oa-m"><div class="eyebrow"><i class="live-dot"></i>On air now</div><b><a href="#/passport/${enc(on.t.id)}">${esc(on.t.title)}</a></b><span class="muted small">${esc(on.t.artist)} · ${esc(on.t.release)}</span>
+        <div class="meter"><i style="width:${pct.toFixed(1)}%"></i></div><span class="muted small">${fmt((Date.now() - on.start) / 1000)} of ${fmt((on.end - on.start) / 1000)}</span></div>
+        <div class="oa-a">${mine ? `<span class="pill ok">● You're tuned in</span>` : `<button class="btn" data-station="${esc(s.slug)}">&#9654; Tune in</button>`}<a class="btn ghost sm" href="#/passport/${enc(on.t.id)}">Passport · Collect</a></div></div>
+      <div class="sub-h">Coming up</div><div class="oa-next">${sch.slice(1).map(x => `<div><span class="muted small oa-t">${hm(x.start)}</span><img src="${esc(art(x.t))}" alt=""><span><b>${esc(x.t.title)}</b> <span class="muted small">${esc(x.t.artist)}</span></span></div>`).join("")}</div>`; };
+  const tick = setInterval(paint, 5000); paint();
   $("#st-share").onclick = () => shareModal(`${s.name} on Grant Radio`, location.href);
 }
 function radioSubmit() {
@@ -129,4 +187,4 @@ function radioSubmit() {
   $$("[data-withdraw]").forEach(b => b.onclick = () => { store.set("radioSubs", store.get("radioSubs", []).filter(s => s.id !== b.dataset.withdraw)); toast("Withdrawn"); route(true); });
 }
 VIEWS.radio = parts => parts[1] === "submit" ? radioSubmit() : parts[1] ? stationPage(parts[1]) : radioHome();
-document.addEventListener("click", e => { const b = e.target.closest("[data-station]"); if (b) { e.preventDefault(); playStation(b.dataset.station); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-station]"); if (b) { e.preventDefault(); tuneIn(b.dataset.station); } });

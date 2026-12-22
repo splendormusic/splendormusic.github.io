@@ -1,4 +1,4 @@
-/* Grant Music: v0.19.5 (22 Dec 2026: three free plays per song picked, then collect (radio always free); the Artist Desk with tabs (activity, splits, earnings by month, release status and codes, every song, milestones and share cards, helper roles, Artist Pick end date, your own accounts); the Release Passport; offline saves explained. v0.18.4 20 Dec 2026: no extra radio cut. v0.18.3 20 Dec 2026: radio and limited edition wording. v0.18.2 20 Dec 2026: our half of the fee can be paid to @splendor or @grantmusic. v0.18.1 20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
+/* Grant Music: v0.19.8 (22 Dec 2026: a warning before a play that counts is built but switched off (FREE_WARN) while he decides; v0.19.7: the player says which free play this is, or that the radio is free; v0.19.6: Grant Radio is LIVE, every station on one clock so everyone hears the same song, no skipping on air; v0.19.5: three free plays per song picked, then collect (radio always free); the Artist Desk with tabs (activity, splits, earnings by month, release status and codes, every song, milestones and share cards, helper roles, Artist Pick end date, your own accounts); the Release Passport; offline saves explained. v0.18.4 20 Dec 2026: no extra radio cut. v0.18.3 20 Dec 2026: radio and limited edition wording. v0.18.2 20 Dec 2026: our half of the fee can be paid to @splendor or @grantmusic. v0.18.1 20 Dec 2026: Psychic Surge's own description. v0.18.0 19 Dec 2026: Full split shares shown right, save a whole album or playlist offline, no-resale wording. v0.17.1 18 Dec 2026: partner tag is now grantmusic, registered by Vibrr, half the fee still paid to @splendor. v0.17.0 17 Dec 2026: front page words for an on-chain record store, six Grant Music playlists with their own covers. v0.16.0 17 Dec 2026: Splendor; credits read from the mint, song + album credits shown apart, Copyright owner + Publisher, album's own About, explicit marks. v0.15.0: Vibrr's market fee + Grant Music's half shown on every split, partner tag once registered on chain, up to five curators per collect); v0.14.0 (12 Dec 2026: live on declaration, signed "Report AI use", copy check, SI check page (no AI detector: tested, none fair enough); v0.13.0 12 Dec 2026: two-option declaration + AI use in the artist's words + curator badge notes; v0.12.0 12 Dec 2026: on-chain declarations + approvals, how-it-was-made labels, ISRC match, launch as the first artist; v0.11.0 12 Dec 2026: Approved releases only, Most/Just collected off Discover, submissions open; v0.10.0 12 Dec 2026: curator links + album prices, live on Vibrr's split contract; v0.9.0 24 Nov 2026: verified-only artists, dollar prices, artist tools, artist-edited credits; v0.8.0: privacy-first artist pages, plain words, For artists page, vinyl; v0.7.0: photo upload + crop, not-yet releases + asks, videos, industry-standard titles; v0.6.0: artist pages, lyrics, Haze + logo; v0.5.0: Playlists tab + briefs, brand fonts, Now Playing, back nav; v0.4.4: Vibrr listening copies, real album names, live Vibrr Radio station)
    Concept + product design: Lachlan Grant Splendor (Vibrr Music / Music Passport; X post 15 Sep 2026; the
    playlisting economy). "Mint on Vibrr. Listen, share and earn on Grant Music."
    Data: public XPR Network chain data only: AtomicAssets (Vibrr's music schema "cxcmus"), Vibrr's split contract
@@ -118,6 +118,7 @@ async function loadVibrrRadio() {
         const v = VR.byId.get(id) || { plays: 0, reacts: 0, album: "", listen: "", track: null, released: "", asset: "" };
         v.plays += Math.max(0, +x.play_count || 0); v.reacts += Object.values(rc).reduce((n, k) => n + Math.max(0, +k || 0), 0);
         v.album ||= String(x.album_title || "").trim(); v.listen ||= String(x.preview_audio_url || "").trim();
+        v.secs ||= Math.max(0, Math.floor(+x.duration_seconds || 0));   // the song's length: live radio's clock uses it
         v.track ??= x.track_number ?? null; v.released ||= String(x.released || x.release_date || "").trim(); v.asset ||= String(x.asset_id || "");
         VR.byId.set(id, v);
       }
@@ -366,7 +367,20 @@ const recentTracks = () => store.get("recent", []).map(id => byId.get(String(id)
 const P = { queue: [], i: -1, audio: null, g: 0, m: false, tok: 0, blob: "", ctx: "", cur() { return this.queue[this.i]; } };
 // stream Vibrr's listening copy when the song has one (starts faster, far less data); the master WAV is the fallback
 const srcOf = (t, g = 0, master = false) => ipfs((!master && t.listen) || t.audio, g);
-function playQueue(tracks, start = 0, ctx = "", pick = false) { tracks = tracks.filter(Boolean); if (!tracks.length) return; P.queue = tracks.slice(); P.ctx = ctx; P.i = Math.max(0, Math.min(start, tracks.length - 1)); P.pick = pick ? P.queue[P.i].id : ""; loadTrack(); }
+function playQueue(tracks, start = 0, ctx = "", pick = false, ok = false) { tracks = tracks.filter(Boolean); if (!tracks.length) return;
+  if (!ok && freeWarn(tracks[Math.max(0, Math.min(start, tracks.length - 1))], ctx, pick, () => playQueue(tracks, start, ctx, pick, true))) return;
+  P.queue = tracks.slice(); P.ctx = ctx; P.i = Math.max(0, Math.min(start, tracks.length - 1)); P.pick = pick ? P.queue[P.i].id : ""; P.live = null; liveUi(); loadTrack(); }
+// live radio (radio.js tuneIn): join the song wherever the station's clock is up to; no seeking, no skipping on air
+function liveSeek(tok) {
+  if (!P.live) return; const a = P.audio;
+  a.addEventListener("loadedmetadata", () => { if (tok !== P.tok || !P.live) return; const off = (Date.now() - P.liveStart) / 1000;
+    if (off >= (a.duration || 1e9) - 1) { tuneIn(P.live.slug); return; } if (off > 0.5) a.currentTime = off; }, { once: true });
+}
+function liveUi() {
+  const on = !!P.live; document.body.classList.toggle("is-live", on); if (typeof freeBadge === "function" && P.audio) freeBadge();
+  ["#p-seek", "#np-seek"].forEach(s => { const el = $(s); if (el) el.disabled = on; });
+}
+const liveNoSkip = () => toast("It's live radio: no skipping. Tap a song in the station's list to hear it on demand.");
 
 /* ---------- Three free plays (grant draft 5, item 6; his call 22 Dec 2026) ----------
    Every song you pick (artist page, album, playlist, Passport, search) gets 3 full free plays, then you collect it.
@@ -388,9 +402,42 @@ function freeExempt(t, ctx = P.ctx, pick = P.pick) {
 }
 const canPlay = t => freeExempt(t) || playsOf(t.id) < freeLimit(t);
 const freeLeft = t => freeExempt(t, "", "") ? Infinity : Math.max(0, freeLimit(t) - playsOf(t.id));
+// the sign under the song in the player: which free play this is, or that the radio is free (his ask 22 Dec: people need to know)
+function freeBadge() {
+  const t = P.cur(), live = !!P.live, a = P.audio;
+  let txt = "", cls = "";
+  if (t && live) { txt = "Live · free on Grant Radio"; cls = "live"; }
+  else if (t && !P.free) { const lim = freeLimit(t), used = playsOf(t.id), n = Math.min(lim, used + (P.counted ? 0 : 1));
+    txt = !a.getAttribute("src") && used >= lim ? "Free plays used: collect it to keep listening" : n >= lim ? `Last free play (${lim} of ${lim})` : `Free play ${n} of ${lim}`; cls = n >= lim ? "last" : ""; }
+  ["#p-free", "#np-free"].forEach(s => { const b = $(s); if (!b) return; b.hidden = !txt; b.textContent = txt; b.className = "free-badge " + cls;
+    b.title = "Every song gets " + (t ? freeLimit(t) : FREE_PLAYS) + " full plays free, then you collect it. A play counts after 30 seconds. Grant Radio is always free."; });
+}
+// a little warning before a play that counts (his ask 22 Dec): when you'd leave the free radio for it, or it's your last free play
+const FREE_WARN = false;           // the pop-up warning is switched off while he decides how sign-in and free plays fit together (22 Dec)
+function freeWarn(t, ctx, pick, go) {
+  if (!FREE_WARN || !t || store.get("noFreeWarn", false) || freeExempt(t, ctx, pick ? t.id : "") || !canPlayAs(t, ctx, pick)) return false;
+  const lim = freeLimit(t), left = lim - playsOf(t.id), onRadio = !!P.live && !P.audio.paused, last = left <= 1;
+  if (!onRadio && !last) return false;
+  const ci = typeof collectInfo === "function" ? collectInfo(t) : { ok: false };
+  const m = modal(`<div class="m-head"><div><h3>${last ? `Your last free play of “${esc(t.title)}”` : `Leave the radio for “${esc(t.title)}”?`}</h3><div class="muted small">${esc(t.artist)}</div></div><button class="x" data-mclose>&times;</button></div>
+    <div class="m-body"><p style="margin:0">${onRadio ? `Grant Radio is free. Playing “${esc(t.title)}” now uses 1 of your ${lim} free plays of it` : `Playing it now uses your last free play`}${last ? `. After this, collect it to keep listening${onRadio ? "" : ", or hear it free when it comes up on Grant Radio"}.` : ` (${left - 1} left after this).`}</p>
+      <label class="small" style="display:flex;gap:8px;align-items:center;color:var(--muted)"><input type="checkbox" id="fw-never"> Don't warn me again</label></div>
+    <div class="m-foot">${onRadio ? `<button class="btn ghost" data-mclose>Stay on the radio</button>` : `<button class="btn ghost" data-mclose>Not now</button>`}${last && ci.ok ? `<button class="btn ghost" data-collect="${esc(t.id)}">Collect it · ${esc(ci.label)}</button>` : ""}<button class="btn" id="fw-go">Play it</button></div>`);
+  const never = () => { if ($("#fw-never", m)?.checked) store.set("noFreeWarn", true); };
+  $("#fw-go", m).onclick = () => { never(); closeModal(); go(); };
+  m.addEventListener("click", e => { if (e.target.closest("[data-mclose]")) never(); });
+  return true;
+}
+const canPlayAs = (t, ctx, pick) => freeExempt(t, ctx, pick ? t.id : "") || playsOf(t.id) < freeLimit(t);
+function freeHelp() {
+  const t = P.cur(); if (!t) return;
+  if (P.live) { toast("Grant Radio is always free: songs the station plays never use your free plays."); return; }
+  if (!P.free && !canPlay(t)) { freeGate(t); return; }
+  toast(`Every song gets ${freeLimit(t)} full plays free, then you collect it to keep it. A play counts after 30 seconds. Grant Radio is always free.`);
+}
 function countPlay(t) {
   P.counted = true; if (freeExempt(t)) return;
-  const all = store.get("plays", {}); all[t.id] = (+all[t.id] || 0) + 1; store.set("plays", all);
+  const all = store.get("plays", {}); all[t.id] = (+all[t.id] || 0) + 1; store.set("plays", all); freeBadge();
   if (all[t.id] >= freeLimit(t)) toast(`That was your last free play of “${t.title}”. Collect it to keep it.`, { label: "Collect", fn: () => freeGate(t, true) });
   if (location.hash === "#/passport/" + t.id && typeof renderOwnActions === "function") renderOwnActions(t);
 }
@@ -431,7 +478,7 @@ function loadTrack() {
   if (P.blob) { URL.revokeObjectURL(P.blob); P.blob = ""; }
   P.heard = 0; P.lastT = 0; P.counted = false; P.free = freeExempt(t);
   if (!canPlay(t)) { P.audio.pause(); P.audio.removeAttribute("src"); P.audio.load(); showTrack(t); freeGate(t); return; }
-  const start = u => { if (tok !== P.tok) return; P.audio.src = u; P.audio.play().catch(() => {}); };
+  const start = u => { if (tok !== P.tok) return; P.audio.src = u; liveSeek(tok); P.audio.play().catch(() => {}); };
   // a song you saved offline plays from this device (served by the app itself); everything else streams from IPFS
   if (OFF.has(t.id) && navigator.serviceWorker?.controller) start(new URL(`offline/audio/${t.id}`, location.href).href);
   else if (OFF.has(t.id) && typeof offlineUrl === "function") offlineUrl(t.id).then(u => { if (u && tok === P.tok) { P.blob = u; start(u); } else start(srcOf(t, 0)); });
@@ -445,6 +492,9 @@ function showTrack(t) {
   if (typeof updateCollectBtn === "function") updateCollectBtn(t);
   $("#p-art").src = art(t); $("#p-pass").href = "#/passport/" + enc(t.id);
   $("#p-like").dataset.like = t.id; $("#p-save").dataset.save = t.id;
+  freeBadge();
+  if (!P.free && !P.live && canPlay(t) && !store.get("freeSeen", false)) { store.set("freeSeen", true);     // the first counted play on this device: say how it works, once
+    toast(`Free play ${playsOf(t.id) + 1} of ${freeLimit(t)}: every song gets ${freeLimit(t)} full plays free, then you collect it. Grant Radio is always free.`, { label: "Got it", fn: () => {} }); }
   markPlaying(); refreshHearts(); npRender();
 }
 function markPlaying() { const id = P.cur()?.id || ""; $$(".trk").forEach(el => el.classList.toggle("playing", el.dataset.id === id)); }
@@ -455,22 +505,24 @@ function initPlayer() {
   a.addEventListener("pause", () => { $("#p-play").innerHTML = "&#9654;"; document.body.classList.remove("is-playing"); });
   a.addEventListener("error", () => {
     const t = P.cur(); if (!t || !a.src) return;
-    if (a.src.startsWith("blob:") || a.src.includes("/offline/audio/")) { a.src = srcOf(t, 0); a.play().catch(() => {}); return; }
+    if (a.src.startsWith("blob:") || a.src.includes("/offline/audio/")) { a.src = srcOf(t, 0); liveSeek(P.tok); a.play().catch(() => {}); return; }
     // next gateway for the same file; once they're all tried (or it's a fixed URL), fall back from the listening copy to the master
     const next = P.g < GATEWAYS.length - 1 ? srcOf(t, P.g + 1, P.m) : "";
-    if (next && next !== a.src) { P.g++; a.src = next; a.play().catch(() => {}); }
-    else if (!P.m && t.listen) { P.m = true; P.g = 0; a.src = srcOf(t, 0, true); a.play().catch(() => {}); }
+    if (next && next !== a.src) { P.g++; a.src = next; liveSeek(P.tok); a.play().catch(() => {}); }
+    else if (!P.m && t.listen) { P.m = true; P.g = 0; a.src = srcOf(t, 0, true); liveSeek(P.tok); a.play().catch(() => {}); }
   });
   a.addEventListener("timeupdate", () => { freeTick(a); $("#p-cur").textContent = fmt(a.currentTime); $("#p-dur").textContent = fmt(a.duration); if (a.duration) $("#p-seek").value = 1000 * a.currentTime / a.duration; });
-  a.addEventListener("ended", () => { if (P.i < P.queue.length - 1) stepTo(1); });
-  $("#p-play").onclick = () => { if (!P.cur()) { if (RELEASES[0]) playQueue(RELEASES[0].tracks); return; } if (!a.getAttribute("src")) { loadTrack(); return; } if (a.paused) a.play().catch(() => {}); else a.pause(); };
-  $("#p-next").onclick = () => { if (P.i < P.queue.length - 1) stepTo(1); };
+  a.addEventListener("ended", () => { if (P.live) { tuneIn(P.live.slug); return; } if (P.i < P.queue.length - 1) stepTo(1); });
+  $("#p-play").onclick = () => { if (!P.cur()) { if (RELEASES[0]) playQueue(RELEASES[0].tracks); return; } if (!a.getAttribute("src")) { loadTrack(); return; } if (P.live && a.paused) { tuneIn(P.live.slug); return; } if (a.paused) a.play().catch(() => {}); else a.pause(); };
+  $("#p-next").onclick = () => { if (P.live) return liveNoSkip(); if (P.i < P.queue.length - 1) stepTo(1); };
   $("#p-prev").onclick = () => {
+    if (P.live) return liveNoSkip();
     if (a.currentTime > 4 || P.i <= 0) {          // from the top again = a new play (and on the radio, a song you chose)
       const t = P.cur(); if (!t) return; if (isRadioCtx(P.ctx)) P.pick = t.id;
       if (!canPlay(t)) { loadTrack(); return; }
       a.currentTime = 0; P.heard = 0; P.lastT = 0; P.counted = false; P.free = freeExempt(t);
     } else stepTo(-1); };
+  $("#p-free").onclick = freeHelp; if ($("#np-free")) $("#np-free").onclick = freeHelp;
   $("#p-seek").oninput = e => { if (a.duration) a.currentTime = a.duration * e.target.value / 1000; };
   $("#p-vol").oninput = e => a.volume = e.target.value / 100;
   a.addEventListener("play", npRender); a.addEventListener("pause", npRender); a.addEventListener("timeupdate", npTime);
@@ -533,7 +585,7 @@ function initNP() {
   sk.oninput = () => { NP.seeking = true; const a = P.audio; if (a.duration) a.currentTime = a.duration * sk.value / 1000; };
   sk.onchange = () => NP.seeking = false;
   $("#np").addEventListener("click", e => {
-    const q = e.target.closest("[data-npq]"); if (q) { P.i = +q.dataset.npq; if (isRadioCtx(P.ctx)) P.pick = P.cur()?.id || ""; loadTrack(); return; }
+    const q = e.target.closest("[data-npq]"); if (q) { if (P.live) { const t = P.queue[+q.dataset.npq]; if (t) playQueue([t], 0, `${P.live.name} · picked`); return; } P.i = +q.dataset.npq; if (isRadioCtx(P.ctx)) P.pick = P.cur()?.id || ""; loadTrack(); return; }
     const l = e.target.closest("a[href^='#/']"); if (!l) return;
     // a link inside Now Playing: swap the Now Playing history entry for the page, so Back stays clean
     e.preventDefault(); const href = l.getAttribute("href");

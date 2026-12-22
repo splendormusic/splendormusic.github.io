@@ -1044,3 +1044,24 @@ pre.memo{white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height
 .free-left{display:block;width:100%;margin-top:4px}
 @media (max-width:1100px){ .desk-kpis{grid-template-columns:repeat(3,1fr)} }
 @media (max-width:620px){ .desk-kpis{grid-template-columns:repeat(2,1fr)} }
+
+/* Live radio (v0.19.6) */
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ec4647;margin-right:6px;vertical-align:1px;box-shadow:0 0 0 0 rgba(236,70,71,.6);animation:livepulse 1.8s infinite}
+@keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(236,70,71,.55)}70%{box-shadow:0 0 0 7px rgba(236,70,71,0)}100%{box-shadow:0 0 0 0 rgba(236,70,71,0)}}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
+.on-air{margin:18px 0 8px}
+.oa-now{display:grid;grid-template-columns:96px 1fr auto;gap:16px;align-items:center}
+.oa-now img{width:96px;height:96px;border-radius:12px;object-fit:cover}
+.oa-m{display:flex;flex-direction:column;gap:3px;min-width:0}.oa-m b{font-size:18px}.oa-m .meter{max-width:420px;margin:6px 0 2px}
+.oa-a{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.oa-next > div{display:grid;grid-template-columns:64px 34px 1fr;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.oa-next img{width:34px;height:34px;border-radius:6px;object-fit:cover}.oa-t{font-variant-numeric:tabular-nums}
+.is-live #p-seek,.is-live #np-seek{opacity:.45;pointer-events:none}
+.is-live #p-next,.is-live #p-prev,.is-live #np-next,.is-live #np-prev{opacity:.4}
+@media (max-width:620px){ .oa-now{grid-template-columns:64px 1fr} .oa-now img{width:64px;height:64px} .oa-a{grid-column:1 / -1;flex-direction:row;align-items:center} }
+/* the free-play sign under the song in the player (v0.19.7) */
+.free-badge{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:11.5px;line-height:1.5;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.free-badge:hover{color:var(--text)}
+.free-badge.last{border-color:rgba(242,166,0,.55);color:#f2c14e}
+.free-badge.live{border-color:rgba(236,70,71,.5);color:#f08a8b}
+.np-meta .free-badge{margin-top:8px;font-size:12.5px}

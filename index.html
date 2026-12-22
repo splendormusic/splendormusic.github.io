@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="preload" href="fonts/cenotaph-titling.otf" as="font" type="font/otf" crossorigin>
-<link rel="stylesheet" href="style.css?v=0.19.5">
+<link rel="stylesheet" href="style.css?v=0.19.8">
 </head>
 <body>
 <div id="ambient" aria-hidden="true"></div>
@@ -38,7 +38,7 @@
 
 <footer class="player" id="player">
   <button id="p-open" class="p-open" title="Open Now Playing"><img id="p-art" alt=""></button>
-  <div class="p-meta"><a id="p-title" href="#/">Nothing playing</a><div id="p-artist" class="muted">Pick a release or a radio station</div></div>
+  <div class="p-meta"><a id="p-title" href="#/">Nothing playing</a><div id="p-artist" class="muted">Pick a release or a radio station</div><button id="p-free" class="free-badge" hidden></button></div>
   <div class="p-side">
     <button id="p-like" class="ic like" title="Like">&#9829;</button>
     <button id="p-save" class="ic" title="Save to playlist">+</button>
@@ -63,7 +63,7 @@
     <div class="np-main">
       <img id="np-art" class="np-art" alt="">
       <div class="np-side">
-        <div class="np-meta"><a id="np-title" href="#/">Nothing playing</a><a id="np-artist" class="muted" href="#/"></a></div>
+        <div class="np-meta"><a id="np-title" href="#/">Nothing playing</a><a id="np-artist" class="muted" href="#/"></a><button id="np-free" class="free-badge" hidden></button></div>
         <div class="np-bar"><input id="np-seek" type="range" min="0" max="1000" value="0"><div class="np-times"><span id="np-cur">0:00</span><span id="np-dur">0:00</span></div></div>
         <div class="np-ctrl">
           <button id="np-like" class="ic like" title="Like">&#9829;</button>
@@ -87,11 +87,11 @@
   <a href="#/library" data-nav="library"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="3.2" height="16" rx="1"/><rect x="9.4" y="4" width="3.2" height="16" rx="1"/><path d="m15.2 4.9 3-.8 3.4 15.4-3 .8z"/></svg><span>Library</span></a>
 </nav>
 
-<script src="profiles.js?v=0.19.5"></script>
-<script src="splendor.js?v=0.19.5"></script>
-<script src="app.js?v=0.19.5"></script>
-<script src="wallet.js?v=0.19.5"></script>
-<script src="radio.js?v=0.19.5"></script>
-<script src="desk.js?v=0.19.5"></script>
+<script src="profiles.js?v=0.19.8"></script>
+<script src="splendor.js?v=0.19.8"></script>
+<script src="app.js?v=0.19.8"></script>
+<script src="wallet.js?v=0.19.8"></script>
+<script src="radio.js?v=0.19.8"></script>
+<script src="desk.js?v=0.19.8"></script>
 </body>
 </html>
